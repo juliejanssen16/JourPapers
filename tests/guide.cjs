@@ -10,7 +10,8 @@ assert.deepEqual(Array.from(nav.matchAll(/<button id="([^"]+)"/g),x=>x[1]).slice
 assert.match(guide, /id="guideView"[^>]+hidden[^>]+tabindex="-1"/);
 const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
 const anchors = [...guide.matchAll(/href="#([^"]+)"/g)].map(x=>x[1]);
-assert.equal(anchors.length,10);
+assert.equal(anchors.length,11);
+assert.ok(anchors.includes('guide-specialists'));
 assert.ok(anchors.includes('guide-closeout'));
 assert.ok(anchors.includes('guide-expansion'));
 for(const id of anchors) assert.equal(ids.filter(i=>i===id).length,1,id);

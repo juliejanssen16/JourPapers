@@ -1,0 +1,34 @@
+.jp-ar{padding:clamp(.85rem,2.4vw,1.35rem);margin-block:1rem;min-width:0;color:var(--ink,#402336)}
+.jp-ar header,.jp-ar-actions,.jp-ar-selection{display:flex;flex-wrap:wrap;gap:.55rem .85rem;align-items:center;justify-content:space-between}
+.jp-ar-actions,.jp-ar-selection{justify-content:flex-start}
+.jp-ar h3,.jp-ar h4{margin:.25rem 0 .45rem}
+.jp-ar :is(button,input,textarea,select){min-height:2.75rem}
+.jp-ar :is(button,small,dd,li){overflow-wrap:anywhere;white-space:normal}
+.jp-ar :is(.jp-ar-note,.jp-ar-selection,.jp-ar-form,.jp-ar-log){padding:clamp(.75rem,2vw,1.15rem);border:1px solid var(--line,#e6becf);border-radius:1rem;background:#fff7fb;margin-block:.8rem}
+.jp-ar-note .eyebrow,.jp-ar-clues strong{color:#62304e}
+.jp-ar dl,.jp-ar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem 1rem;margin-block:.55rem}
+.jp-ar dt{font-weight:700}
+.jp-ar dd{margin:.1rem 0;white-space:pre-wrap}
+.jp-ar-note .jp-ar-clues{border-block:1px solid var(--line,#e6becf);padding:.65rem 0}
+.jp-ar-clues :is(ol,li){margin:.3rem 0}
+.jp-ar-clues ol{padding-inline-start:1.45rem}
+.jp-ar-form fieldset{margin:.85rem 0;border:1px solid var(--line,#e6becf);border-radius:.7rem;min-width:0}
+.jp-ar-form legend{font-weight:700;padding-inline:.35rem}
+.jp-ar-field{display:flex;flex-direction:column;min-width:0;gap:.22rem}
+.jp-ar-field label{font-weight:700}
+.jp-ar-field small{color:#60384e;font-size:.875rem;line-height:1.35}
+.jp-ar-field :is(input,textarea,select){width:100%;margin:0;font-size:1rem}
+.jp-ar-field textarea{resize:vertical}
+.jp-ar-wide{grid-column:1/-1}
+.jp-ar-check{display:flex;align-items:flex-start;gap:.55rem;margin:.75rem 0;line-height:1.35}
+.jp-ar-check input{flex:none;width:1.25rem;height:1.25rem;min-height:unset;margin:.15rem 0}
+.jp-ar-log summary{cursor:pointer;font-weight:650}
+.jp-ar-log ol{list-style:none;padding:0}
+.jp-ar-log li{border-block-start:1px solid var(--line,#e6becf);padding:.55rem 0}
+.jp-ar-log .pill{margin-inline-start:.35rem}
+.jp-ar-status:not(:empty){border-inline-start:.22rem solid currentColor;padding-inline-start:.65rem;font-weight:700}
+body.contrast .jp-ar :is(.jp-ar-note,.jp-ar-selection,.jp-ar-form,.jp-ar-log,fieldset){border-color:currentColor}
+@media (max-width:620px){
+ .jp-ar dl,.jp-ar-fields{grid-template-columns:minmax(0,1fr)}
+ .jp-ar-actions button{width:100%;text-align:start}
+}

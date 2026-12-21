@@ -59,7 +59,7 @@ function makeLegacyCase(n, selection){
  if(n%2===0)[packet[3],packet[4]]=[packet[4],packet[3]];else [packet[7],packet[8]]=[packet[8],packet[7]];
  return {n,id:'JPX-'+String(n).padStart(5,'0'),cat,event,nm,context,pages,refs,answers,packet,route};
 }
-const profiles=['quiet','deep','surprise','linked'];
+const profiles=['quiet','deep','surprise','linked','circulars'];
 const levels={
  quiet:{annexes:6,base:[0,1],extra:[1,2],smudge:[0,1],junk:[0,1],swaps:[0,1]},
  standard:{annexes:8,base:[1,3],extra:[3,5],smudge:[1,2],junk:[2,2],swaps:[2,3]},
@@ -93,7 +93,7 @@ function makeCase(n,options){
  // Advance the seed once before drawing difficulty so adjacent case numbers
  // don't cluster and departments don't get stuck with one workload.
  r();
- const complexity=profile==='surprise'?select(r,['quiet','standard','standard','deep']):profile==='linked'?'deep':profile;
+ const complexity=profile==='surprise'?select(r,['quiet','standard','standard','deep']):profile==='linked'||profile==='circulars'?'deep':profile;
  const level=levels[complexity], cleanFolder=complexity==='quiet'&&n%7===0;
  const c=makeLegacyCase(n,cleanFolder?0:inclusive(r,level.base));
  const op={id:'ops-ledger',name:'Operations approval ledger',type:'Reference · retain at desk',
@@ -238,6 +238,12 @@ function makeCase(n,options){
   additions.push(linked.sheet);c.refs.push(...linked.refs);checks.push(...linked.checks);
   c.linked={sheetId:linked.sheet.id,folders:[{label:'Venue Records folder',ids:['linked-venue']},{label:'Clerk Amendments folder',ids:['linked-amendment','linked-draft']}]};
  }
+ if(profile==='circulars'){
+  const circular=officeCirculars(c,n);
+  additions.push(circular.sheet);
+  c.refs.push(...circular.refs);checks.push(...circular.checks);
+  c.circulars={sheetId:circular.sheet.id,folders:[{label:'Circulars Register',ids:circular.refs.map(ref=>ref.id)}]};
+ }
  const roster=c.pages.pop();
  for(const [i,p] of additions.entries())p.type+=' · '+String(i+8).padStart(2,'0');
  roster.type='Outgoing cover · '+String(additions.length+8).padStart(2,'0');
@@ -307,6 +313,67 @@ function linkDossiers(c,n){
    'Use sticky tabs on useful evidence in both reference folders. On the report, write one combined finding that connects the folder references and identifies any outdated entries. Do not separately scan the reference folders.'],
   lines};
  return {sheet,refs:[venue,amendment,draft],checks};
+}
+function officeCirculars(c,n){
+ const ms=86400000, folder='Circulars Register', r=rng((n^0xac866128)>>>0);r();
+ const e=c.pages[0].lines.find(l=>l.key==='received').value;
+ const registered=Date.parse(e+' UTC'), y=new Date(registered).getUTCFullYear();
+ // Each department publishes one consistent annual transition. Another
+ // dossier from the same department and year cites the same signed dates.
+ const calendar={parks:[4,1,3,6],market:[5,15,4,8],post:[3,17,5,7],library:[6,5,6,9]}[c.cat.key];
+ const [month,dayOfMonth,oldDays,newDays]=calendar;
+ const cutover=Date.UTC(y,month,dayOfMonth);
+ const d=m=>fmt(new Date(m).toISOString().slice(0,10));
+ const cohort=int(r,5)===0?'Protected carry-over':'New intake';
+ const oldCode='PB-CIR-'+c.cat.code+'-'+y+'-01', newCode='PB-CIR-'+c.cat.code+'-'+y+'-02';
+ const venue=c.cat.name, subject=c.cat.caseType;
+ const dept={
+  parks:['Steward counterfoil','Plot-use custody card','Glasshouse review shelf','Parks compliance tray'],
+  market:['Stall counterfoil','Market perimeter checklist','Market review shelf','Licensing control tray'],
+  post:['Holding counterfoil','Parcel seals checklist','Sorting review shelf','Hold-control tray'],
+  library:['Loans counterfoil','Collection condition sheet','Reading room review shelf','Collections control tray']
+ }[c.cat.key];
+ const oldData={code:oldCode,issued:Date.UTC(y-1,11,19),effective:Date.UTC(y,0,1),evidence:dept[0],shelf:dept[2],days:oldDays,label:'Previous signed issue',condition:'Governs verified original receipts before the replacement date and protected carry-over files, even when those arrive later.'};
+ const newData={code:newCode,issued:cutover-9*ms,effective:cutover,evidence:dept[1],shelf:dept[3],days:newDays,label:'Replacement signed issue',condition:'Governs ordinary intake received on or after the listed effective day, including on that day. Protected carry-over is expressly excluded.'};
+ const issue=(id,title,x,prefix)=>({id,name:title,type:'Signed circular · desk copy only',folder,
+  intro:'Petalbrook Circulars Register · signed instructions for '+venue+' clerks who handle '+subject.toLowerCase()+' files. Do not copy this desk sheet into the dispatch.',
+  p:[x.condition,'The issue date records when the notice was signed. The effective day determines when it starts to govern new intake. Do not decide using the service date, the day you review the file, or the arrival day of a returned revision.','Count calendar days from verified original intake. Add the full number of days shown below; the intake day is day zero. Do not skip weekends.'],
+  lines:[val(prefix+'code','Filed circular identifier',x.code),val(prefix+'signed','Signed issue date',d(x.issued)),val(prefix+'effective','Effective day',d(x.effective)),
+   val(prefix+'scope','Service desk',venue),val(prefix+'status','Signature and register status','Signed and entered · '+x.label),
+   val(prefix+'evidence','Required bureau evidence label',x.evidence),val(prefix+'shelf','Temporary routing shelf',x.shelf),
+   val(prefix+'days','Days to set the internal review date',x.days)]});
+ const old=issue('circular-old','Signed circular 01 · continuing orders',oldData,'c-old-');
+ const next=issue('circular-new','Signed circular 02 · replacement orders',newData,'c-new-');
+ const index={id:'circular-index',name:'Circulars index & intake confirmation',type:'Authoritative register · desk copy only',folder,
+  intro:'This index keeps the original clock for a whole circulation chain. Reception verified the original intake date and whether the file qualified for the carry-over exception. Those entries continue to apply if the applicant sends a corrected copy.',
+  p:['Use the new signed issue only if the confirmed intake is on or after its effective day and the verified class is New intake. Protected carry-over keeps issue 01. If neither condition points to the replacement, continue using issue 01.','A circular with a later issue number or a proposed earlier start date has no authority if it is still unsigned. The draft is retained so you can explain why it did not apply.','The required bureau evidence label on this addendum is separate from the applicant signature receipt. The routing shelf is not the final delivery address.'],
+  lines:[val('c-index-intake','Confirmed original intake date',d(registered)),val('c-index-class','Verified intake class',cohort),val('c-index-dept','Authority scope',venue),
+   val('c-index-previous','Continuing signed issue',oldCode),val('c-index-replacement','Replacement signed issue',newCode),val('c-index-draft','Retained but never effective',newCode+'-D')]};
+ const draft={id:'circular-draft',name:'Unsigned proposal · retained for context',type:'Draft only · desk copy',folder,
+  intro:'A planning group drafted a faster switch. The release box below was never countersigned. A different effective date in this document does not override the signed register.',
+  p:['Use this sheet only to understand where a copied error might have come from. You can bookmark it as context, but mark inaccurate entries on the submitted addendum, not here.'],
+  lines:[val('c-draft-code','Proposed circular identifier',newCode+'-D'),val('c-draft-date','Proposed switch date',d(cutover-3*ms)),val('c-draft-status','Signature status','Unsigned · no authority'),val('c-draft-shelf','Proposed shelf','Planning intake rack')]};
+ const useNew=registered>=cutover&&cohort==='New intake', active=useNew?newData:oldData, alt=useNew?oldData:newData, activeDoc=useNew?next:old, prefix=useNew?'c-new-':'c-old-';
+ const specifications=[
+   ['cd-code','Declared governing circular','code',active.code,n%3===0?newCode+'-D':alt.code,'reference','Use the signed issue that applies to the confirmed original receipt and class. Do not use the draft or the newer issue just because it is newer.'],
+   ['cd-effective','Effective day quoted','effective',d(active.effective),d(alt.effective),'date','Quote the governing issue’s effective day, not its signature date or an unsigned proposal.'],
+   ['cd-evidence','Bureau evidence label copied','evidence',active.evidence,alt.evidence,'attachment','Copy the bureau evidence label from the governing issue. This separate line does not replace the ordinary evidence receipt.'],
+   ['cd-shelf','Temporary routing shelf copied','shelf',active.shelf,alt.shelf,'policy','Copy the shelf from the governing issue. Do not use a routing destination or wording from a draft.'],
+   ['cd-days','Calendar days allowed','days',String(active.days),String(alt.days),'policy','Copy the calendar-day interval from the governing issue.'],
+   ['cd-review','Internal review date calculated','days',d(registered+active.days*ms),d(registered+(n%2?active.days-1:alt.days)*ms),'date','Add the governing issue’s full calendar-day interval to the verified original intake date. The intake day counts as zero.']
+ ];
+ const varied=['cd-effective','cd-evidence','cd-shelf','cd-days'];const wrong=new Set(['cd-code','cd-review',varied[int(r,varied.length)]]);
+ const checks=[],lines=specifications.map(([key,title,field,correct,bad,kind,reason])=>{
+  const found=wrong.has(key)?bad:correct;
+  checks.push({key,kind,rule:'exact',ref:prefix+field,refPage:activeDoc.id,policyLine:field,policyDate:key==='cd-review',group:'circulars',reference:'Signed circulars ↔ verified intake index',title,found,correct,reason});
+  if(wrong.has(key))c.answers[key]={kind,reason,found,want:correct,correct};
+  return val(key,title,found);
+ });
+ const sheet={id:'circular-addendum',name:'Policy compliance & handover addendum',type:'Submitted annex',
+  intro:'A temporary clerk prefilled the version and handling fields before the correct version was confirmed. Nothing on this submitted addendum proves which circular applies.',
+  p:['Open Circulars Register and look up the verified original intake date and intake class. Use those entries to decide which signed version governs. Compare the six submitted boxes against that version.','Quote the source’s effective day, not the date it was signed. For the review date, count calendar days from the original intake date, even if this copy has a revised cover. Use the exception as printed; do not assume the newer notice always wins.','Record the governing issue and review date on the worksheet and explain the selection in your ordinary report. Keep all circulars at the desk and include this submitted addendum when scanning.'],
+  lines};
+ return {sheet,refs:[index,old,next,draft],checks};
 }
 const routeFields=[['recipient','Recipient’s full name'],['team','Receiving department'],['building','Building / site'],['room','Room code'],['mailbox','Internal mailbox ID'],['channel','Routing network'],['copy','Copy to'],['subject','Subject / case reference']];
 const steps=['Sort & tidy','Read & mark','Write report','Scan & send'];

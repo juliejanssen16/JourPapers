@@ -1,0 +1,16 @@
+.jp-archive-services {
+ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));
+ gap:.65rem; margin:.9rem 0 1.2rem;
+}
+.jp-archive-service {
+ display:grid; align-content:start; text-align:start; gap:.3rem; padding:.85rem 1rem;
+ min-height:4.5rem; border:1px solid var(--line,#e3aec8); border-radius:1rem;
+ color:var(--ink,#512b3f); background:#fae8f2; overflow-wrap:anywhere;
+}
+.jp-archive-service strong {font-size:1rem}
+.jp-archive-service small {font-size:.875rem}
+.jp-archive-service:focus-visible {outline:.15rem solid currentColor;outline-offset:.15rem}
+@media (hover:hover) {.jp-archive-service:hover {background:#f2d5e5}}
+#jp-archive-retrieval,#jp-archive-dispatches,#redactionView {scroll-margin-top:1rem}
+.jp-archive-wayfinding {padding:.4rem 0 .75rem}
+body.contrast .jp-archive-service {border-color:currentColor}

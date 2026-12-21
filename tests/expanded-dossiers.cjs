@@ -13,7 +13,7 @@ const verified=c=>({...B.values(c),sourceNote:'Filed with relevant supporting le
 const perfect=c=>({pins:Object.fromEntries(Object.entries(c.answers).map(([k,a])=>[k,{type:a.kind}])),
  memo:{outcome:Object.keys(c.answers).length?'corrections':'release',findings:'Read the records',advice:'Follow the ledger',follow:'File the submission'}});
 const makeup=new Set(),byDepartment=new Map(),foundKeys=new Set(),types=new Set();
-for(const profile of G.profiles.filter(p=>p!=='linked')){
+for(const profile of G.profiles.filter(p=>!['linked','circulars'].includes(p))){
  for(let n=1;n<=120;n++){
   const c=G.makeCase(n,{profile}), d=G.initial(c), level=c.complexity;
   assert.equal(c.profile,profile);

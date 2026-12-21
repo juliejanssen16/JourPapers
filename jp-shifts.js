@@ -7,7 +7,8 @@
   ['surprise','Surprise Me','A mix of 14–18 source sheets, from tidy folders to demanding audits.'],
   ['quiet','Quiet Desk','14 source sheets, a tidier packet, and fewer things to flag.'],
   ['deep','Deep Audit','18 source sheets, more cleanup, and more cross-checks.'],
-  ['linked','Linked Dossiers','19 source sheets and two separate records folders. Trace the approval and write one combined report.']
+  ['linked','Linked Dossiers','19 source sheets and two separate records folders. Trace the approval and write one combined report.'],
+  ['circulars','Office Circulars','19 source sheets. Investigate dated office rules, exceptions, and the correct review deadline.']
  ];
  const allowed=new Set(options.map(([k])=>k));
  const current=game=>allowed.has(game?.shiftProfile)?game.shiftProfile:'surprise';
@@ -32,6 +33,7 @@
  function describe(c){
   if(!c.profile)return 'Original-size packet';
   if(c.profile==='linked')return 'Linked Dossiers';
+  if(c.profile==='circulars')return 'Office Circulars';
   if(c.complexity==='quiet')return 'Quiet Desk';
   if(c.complexity==='deep')return 'Deep Audit';
   return 'Standard audit';

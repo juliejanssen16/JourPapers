@@ -26,11 +26,16 @@ const linkedFields=[
  ['linkedAmendment','Signed amendment reference','Open the Clerk Amendments folder. Enter the filed reference, not the superseded draft ID.'],
  ['linkedEffective','Amended effective booking date','Copy the effective day from the signed amendment, not the original booking date or the superseded draft. Dates may also be entered as YYYY-MM-DD.']
 ];
+const circularFields=[
+ ['circularIssue','Governing signed circular','Read the original intake date and class before choosing between the signed issues. The unsigned draft never governs.'],
+ ['circularEffective','Governing circular effective day','Use the effective day printed on the signed issue you selected, not the date it was signed.'],
+ ['circularReviewBy','Correct internal review date','Add the governing issue’s calendar-day interval to the verified original intake date. The intake day is day zero.']
+];
 const expanded=c=>Array.isArray(c?.checks)&&c.checks.length>0;
-const fieldsFor=c=>expanded(c)?[...fields.slice(0,-1),...extraFields,...(c.linked?linkedFields:[]),fields.at(-1)]:fields;
+const fieldsFor=c=>expanded(c)?[...fields.slice(0,-1),...extraFields,...(c.linked?linkedFields:[]),...(c.circulars?circularFields:[]),fields.at(-1)]:fields;
 const groups=[['all','All verification lines'],['intake','Identity & dates'],['support','Evidence & capacity'],['finance','Finance & revision']];
 const annexGroups=[['operations','Scheduling & operations'],['custody','Custody, safety & controls']];
-const groupsFor=c=>expanded(c)?[...groups,...annexGroups,...(c.linked?[['linked','Cross-folder reconciliation']]:[])]:groups;
+const groupsFor=c=>expanded(c)?[...groups,...annexGroups,...(c.linked?[['linked','Cross-folder reconciliation']]:[]),...(c.circulars?[['circulars','Circulars & effective dates']]:[])]:groups;
 const timeValue=s=>{const m=/^(\d{2}):(\d{2})$/.exec(s);return m&&+m[1]<24&&+m[2]<60?+m[1]*60+(+m[2]):NaN;};
 const numberValue=s=>co(s)===''?NaN:amount(s);
 function computed(rule,inputs){
@@ -38,6 +43,15 @@ function computed(rule,inputs){
  return rule==='multiply-subtract'?a*b-c:a-b;
 }
 const label=(c,documents,k)=>documents.flatMap(p=>p.lines).find(l=>l.key===k)?.value??'';
+function governingCircular(c){
+ const read=k=>label(c,c.refs,k), received=parseDay(read('c-index-intake'));
+ const cutoff=parseDay(read('c-new-effective')), useNew=received>=cutoff&&read('c-index-class')==='New intake';
+ const p=useNew?'c-new-':'c-old-';
+ const interval=Number(read(p+'days'));
+ const deadline=received+interval*86400000;
+ const reviewDate=Number.isFinite(deadline)?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(deadline):'';
+ return {read:k=>read(p+k),reviewDate};
+}
 function values(c){
  const fromReg=k=>label(c,c.refs,k), fromFile=k=>label(c,c.pages,k);
  const total=amount(fromFile('budgetQty'))*amount(fromFile('fee'))+amount(fromFile('extras'))+amount(fromFile('vat'));
@@ -47,6 +61,10 @@ function values(c){
    feeSubtotal:computed('multiply-subtract',['ext-fee-count','ext-fee-rate','ext-credit-applied'].map(fromFile)).toFixed(2)});
  }
  if(c.linked)Object.assign(base,{linkedVenue:fromReg('lr-venue'),linkedAmendment:fromReg('lr-amendment'),linkedEffective:fromReg('lr-date')});
+ if(c.circulars){
+  const circular=governingCircular(c);
+  Object.assign(base,{circularIssue:circular.read('code'),circularEffective:circular.read('effective'),circularReviewBy:circular.reviewDate});
+ }
  return base;
 }
 function pairs(c){
@@ -69,6 +87,11 @@ function pairs(c){
   const submitted=f(key), anchor=fromReg(ref), value=numberValue(submitted);
   const group=check.group??(finance.has(key)?'finance':reference==='Operations approval ledger'?'operations':'custody');
   let expected=anchor,pass=co(submitted)===co(anchor);
+  if(check.policyLine&&c.circulars){
+   const circular=governingCircular(c);
+   expected=check.policyDate?circular.reviewDate:circular.read(check.policyLine);
+   pass=co(submitted)===co(expected);
+  }
   if(rule==='max'){expected='Maximum '+anchor;pass=value<=numberValue(anchor);}
   if(rule==='min'){expected='Minimum '+anchor;pass=value>=numberValue(anchor);}
   if(rule==='latest'){expected='No later than '+anchor;pass=timeValue(submitted)<=timeValue(anchor);}
@@ -89,7 +112,7 @@ function checkWorksheet(c,w={}){
  for(const [k] of fieldsFor(c)){
   const entered=w[k];if(!co(entered)){missing.push(k);continue}
   if(k==='sourceNote')continue;
-  const valid=k==='earliest'||k==='latest'||k==='linkedEffective'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'||k==='feeSubtotal'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
+  const valid=k==='earliest'||k==='latest'||k==='linkedEffective'||k==='circularEffective'||k==='circularReviewBy'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'||k==='feeSubtotal'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
   if(!valid)wrong.push(k);
  }
  return {missing,wrong,ok:!missing.length&&!wrong.length}

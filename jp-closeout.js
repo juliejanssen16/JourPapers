@@ -102,7 +102,7 @@
    ['Accepted disposition',outcomeLabel(expected.outcome)]
   ];
   const source='<details class="jp-closeout-source"><summary>Open final dispatch receipt & original report</summary><dl>'+sources.map(([k,v])=>referenceRow(k,v)).join('')+'</dl><dl>'+
-   [['Findings',r.memo?.findings],['Advice',r.memo?.advice],['Follow-up',r.memo?.follow],['Dispatch note',r.dispatch],...(r.memo?.linked?[['Linked-folder narrative',r.memo.linked]]:[])].map(([k,v])=>referenceRow(k,v)).join('')+'</dl></details>';
+   [['Findings',r.memo?.findings],['Advice',r.memo?.advice],['Follow-up',r.memo?.follow],['Dispatch note',r.dispatch],...(r.memo?.linked?[['Linked-folder narrative',r.memo.linked]]:[]),...(r.memo?.policy?[['Applicable circular and effective date',r.memo.policy]]:[])].map(([k,v])=>referenceRow(k,v)).join('')+'</dl></details>';
   const rows=groups.map(([heading,sub,fs])=>'<fieldset class="jp-closeout-section"><legend>'+esc(heading)+'</legend><p class="quiet">'+esc(sub)+'</p><div class="jp-closeout-fields">'+fs.map(([k,label,hint,type])=>{
    const id='jp-closeout-'+k, meta=' id="'+id+'" data-closeout-field="'+k+'" data-closeout-n="'+r.n+'" aria-describedby="'+id+'-hint"', v=values[k];
    if(locked)return '<div class="jp-closeout-field'+(type==='long'||type==='check'?' jp-closeout-full':'')+'">'+referenceRow(label,type==='check'?'Confirmed':type==='outcome'?outcomeLabel(v):v)+'</div>';
@@ -123,7 +123,8 @@
  }
  function evidence(c,key){
   const check=c.checks?.find(x=>x.key===key),keys=registry[key]??(check?.inputs?.length?check.inputs:check?.ref?[check.ref,...(check.rule==='time-window'?[check.ref+'-end']:[])]:[]);
-  return [...new Set(keys)].map(k=>findLine([...c.refs,...c.pages],k)).filter(Boolean);
+  const applicability=check?.group==='circulars'?['c-index-intake','c-index-class','c-new-effective']:[];
+  return [...new Set([...keys,...applicability])].map(k=>findLine([...c.refs,...c.pages],k)).filter(Boolean);
  }
  const cite=(row)=>row?'<cite>'+esc(row.sheet)+' · '+esc(row.label)+'</cite>':'<cite>Filed source line</cite>';
  function debrief(r,c){
