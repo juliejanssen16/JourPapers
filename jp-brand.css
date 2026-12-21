@@ -1,0 +1,28 @@
+.brand .jp-brand-icon{
+  display:block;
+  flex:none;
+  width:clamp(2rem,4.1vw,2.7rem);
+  height:auto;
+  aspect-ratio:1;
+  overflow:hidden;
+  border:1px solid #e6bed1;
+  border-radius:.72rem;
+  background:#fbefe5;
+}
+.jp-brand-icon img{width:100%;height:100%;object-fit:contain;display:block}
+.jp-brand-wordmark{
+  display:block;
+  width:clamp(6.6rem,13.3vw,9rem);
+  height:auto;
+  mix-blend-mode:multiply;
+}
+.jp-footer-logo-link{display:inline-block;width:min(100%,9.5rem);margin:.35rem 0 .45rem}
+.jp-footer-logo{
+  width:100%;
+  height:auto;
+  display:block;
+  border:1px solid #ead0d9;
+  border-radius:.73rem;
+  box-shadow:0 3px 11px #813a6411;
+}
+.contrast .jp-brand-wordmark{mix-blend-mode:normal;border-radius:.2rem}
