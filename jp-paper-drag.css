@@ -1,0 +1,28 @@
+/* Grips reserve pointer gestures without disabling ordinary page scrolling. */
+.prime .scan-list.jp-paper-list>li {position:relative;display:grid;grid-template-columns:2.55rem 2rem minmax(0,1fr) auto;align-items:center}
+.jp-paper-grip {display:grid;place-items:center;min-inline-size:2.55rem;min-block-size:2.75rem;color:#824963;cursor:grab;touch-action:none;user-select:none;border-radius:.5rem}
+.jp-paper-grip svg {inline-size:.85rem;block-size:1.15rem;pointer-events:none}
+.jp-paper-grip:hover {background:#f9e4ee}
+@media(pointer:fine){.jp-paper-list>li {cursor:grab}.jp-paper-list>li button {cursor:pointer}}
+.jp-paper-list.jp-paper-grabbed,.jp-paper-list.jp-paper-grabbed * {cursor:grabbing!important;user-select:none}
+.jp-paper-list .jp-paper-held {opacity:.46}
+.jp-paper-list>li:is(.jp-paper-before,.jp-paper-after)::after {content:"";position:absolute;inset-inline:.3rem;block-size:.22rem;border-radius:1rem;background:#ab507f;z-index:2;pointer-events:none}
+.jp-paper-list>li.jp-paper-before::after {inset-block-start:-.23rem}
+.jp-paper-list>li.jp-paper-after::after {inset-block-end:-.23rem}
+.jp-paper-recycle-target,.jp-paper-float-bin {display:flex;align-items:center;gap:.56rem;color:#704259;background:#fff2f8;border:1px dashed #bb839f;border-radius:.74rem}
+.jp-paper-recycle-target {margin:.3rem 0 .58rem;padding:.43rem .63rem;min-block-size:2.75rem}
+.jp-paper-recycle-target svg,.jp-paper-float-bin svg {inline-size:1.24rem;block-size:1.24rem;flex:none}
+.jp-paper-recycle-target strong,.jp-paper-float-bin strong {display:block;font-size:.88rem}
+.jp-paper-recycle-target small,.jp-paper-float-bin small {display:block;font-size:.8rem}
+.jp-paper-float-bin {position:fixed;z-index:40;inset-inline-end:max(.55rem,env(safe-area-inset-right));inset-block-end:max(.55rem,env(safe-area-inset-bottom));box-shadow:0 6px 20px #5b2b4638;padding:.62rem .72rem;max-inline-size:min(14rem,calc(100vw - 1.1rem))}
+.jp-paper-over {background:#f7d8e9;outline:2px solid #91406a;border-color:transparent}
+.jp-paper-nope {background:#fff1eb;outline:2px solid #a35445;border-color:transparent}
+.jp-paper-ghost {position:fixed;z-index:41;pointer-events:none;color:#60314a;background:#fff6fb;border:1px solid #bc86a5;box-shadow:0 6px 14px #60314a36;max-inline-size:min(14rem,calc(100vw - 1rem));border-radius:.48rem;padding:.38rem .56rem;font-size:.8rem;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:rotate(-2deg)}
+.jp-paper-landed {animation:jp-paper-land .34s ease-out both}
+@keyframes jp-paper-land{from{background:#f7d5e7}to{background:#fffafc}}
+@media(max-width:560px){
+ .prime .scan-list.jp-paper-list>li {grid-template-columns:2.55rem 1.85rem minmax(0,1fr);column-gap:.38rem}
+ .prime .scan-list.jp-paper-list .scan-item-actions {grid-column:2/-1;justify-self:start}
+}
+@media(prefers-reduced-motion:reduce){.jp-paper-landed{animation:none}.jp-paper-ghost{transform:none}}
+body.contrast :is(.jp-paper-recycle-target,.jp-paper-float-bin,.jp-paper-ghost){background:#fff;color:#47182f;border-color:currentColor}
