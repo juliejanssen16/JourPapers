@@ -117,7 +117,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='notes'){draft(current()).note=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
  if(e.target.matches('[role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const ks=['form','ref','both'];const i=ks.indexOf(doc);setDoc(ks[e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3],true);return}
- if(!state.prefs.keys||view!=='desk'||state.index>=6||$('#modal').open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input, textarea, select, [contenteditable]'))return;
+ if(!state.prefs.keys||view!=='desk'||state.index>=6||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input, textarea, select, [contenteditable]'))return;
  const keys={'1':'form','2':'ref','3':'both'};if(keys[e.key]){e.preventDefault();setDoc(keys[e.key],true)}
  if(e.key==='['||e.key===']'){e.preventDefault();setStamp(e.key==='['?'approve':'return')}
 });

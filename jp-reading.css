@@ -1,0 +1,31 @@
+@media screen{
+  #jp-reading-tools{inline-size:min(37rem,calc(100% - 1rem));box-sizing:border-box;overflow-wrap:anywhere;line-height:1.55}
+  #jp-reading-tools h2,#jp-reading-tools p{margin-block:0 .55rem}
+  #jp-reading-tools .jp-read-head{display:flex;justify-content:space-between;align-items:start;gap:.45rem;flex-wrap:wrap}
+  #jp-reading-tools .jp-read-head form{margin:0}
+  #jp-reading-tools details{border:1px solid currentColor;border-radius:.9rem;padding:.2rem .72rem;margin:.75rem 0}
+  #jp-reading-tools summary{display:list-item;cursor:pointer;font-weight:650;align-content:center}
+  #jp-reading-tools :is(summary,button,select),.jp-reading-shortcut{min-block-size:2.75rem}
+  #jp-reading-tools :is(button,select){white-space:normal}
+  .jp-read-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem .55rem}
+  .jp-read-choices label{display:flex;align-items:center;gap:.47rem;min-block-size:2.75rem;min-inline-size:0}
+  .jp-read-choices label:has(select){flex-wrap:wrap}
+  .jp-read-choices input{inline-size:1.2rem;block-size:1.2rem;flex:none}
+  .jp-read-choices select{max-inline-size:100%;font-size:1rem}
+  .jp-read-choices button{justify-self:start;margin-block:.28rem}
+  .jp-read-actions{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0}
+  .jp-read-chunk{border-inline-start:3px solid currentColor;padding:.45rem .65rem;margin:.6rem 0;min-block-size:5em}
+  #jp-reading-part-label{font-weight:650}
+  #jp-reading-part-label:empty,#jp-reading-speech-status:empty{display:none}
+  #jp-reading-part-text{margin:0}
+  .jp-read-font :is(.bureau-paper,.comparison-grid,.mat .paper,.memo-paper,.jp-guide,#jp-reading-tools) :is(h2,h3,h4,p,dt,dd,li,summary,label,input,textarea,small){font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .jp-read-large :is(.bureau-paper,.comparison-grid,.mat .paper,.memo-paper,.jp-guide,#jp-reading-tools) :is(p,dt,dd,li,summary,label,input,textarea){font-size:1.125rem}
+  .jp-read-spacing :is(.bureau-paper,.comparison-grid,.mat .paper,.memo-paper,.jp-guide,#jp-reading-tools) :is(p,dt,dd,li,summary,label,input,textarea){line-height:1.8;letter-spacing:.045em;word-spacing:.12em}
+  body[data-jp-read-tint="cream"]{--jp-paper-tint:#fff4dc;--jp-paper-text:#3d2931}
+  body[data-jp-read-tint="lavender"]{--jp-paper-tint:#f5eefc;--jp-paper-text:#352742}
+  body:is([data-jp-read-tint="cream"],[data-jp-read-tint="lavender"]):not(.contrast):not(.high-contrast) :is(.bureau-paper,.compare-row,.mat .paper,.memo-paper,.jp-read-chunk){background:var(--jp-paper-tint);color:var(--jp-paper-text)}
+  .mast-in nav #jp-reading-nav{white-space:normal}
+  @media(max-width:760px){.prime .mast-in>nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:385px){.jp-read-choices{grid-template-columns:minmax(0,1fr)}}
+}
+@media print{#jp-reading-tools,.jp-reading-shortcut{display:none!important}}
