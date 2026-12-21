@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DX=window.JPDiagnostic;
+const DX=window.JPDiagnostic,Awards=window.JPAchievements,awardNotices=Awards.notices(document);
+let awardFilter='all';
 const Psych=window.JPPsychology, Names=window.JPCaseNames, Close=window.JPCloseout, Retrieval=window.JPArchiveRequests, Redaction=window.JPRedaction;
 const seedDesk=(state,fresh=false)=>Psych.start(Names.start(state,fresh),fresh);
 function read(fallback=seedDesk(window.JPShift.fresh(G.defaults()),true)){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return seedDesk({...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}})}catch{}return fallback}
@@ -21,7 +22,7 @@ const reportCheck=(c,d)=>G.reportCheck(d).concat(c.linked&&!d.memo.linked?.trim(
 const severity={routine:'Routine',important:'Important',blocking:'Blocking'};
 const categoryOptions=(c,sel)=>'<option value="">Choose a department</option>'+categoriesFor(c).map(x=>'<option value="'+x.key+'" '+(sel===x.key?'selected':'')+'>'+x.name+'</option>').join('');
 const announce=t=>{$('#live').textContent=t};
-const save=(write=true)=>{if(window.JPAccount?.isCloudMode()){if(write)window.JPAccount.changeGame(game);return}if(!window.JPPrivacy?.allowed()){$('#saveMessage').textContent='Saving off. New progress stays in this tab.';return}if(!write){$('#saveMessage').textContent='Browser saving on.';return}try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
+const save=(write=true)=>{awardNotices.add(game,Awards.sync(game,Date.now(),!write));if(window.JPAccount?.isCloudMode()){if(write)window.JPAccount.changeGame(game);return}if(!window.JPPrivacy?.allowed()){$('#saveMessage').textContent='Saving off. New progress stays in this tab.';return}if(!write){$('#saveMessage').textContent='Browser saving on.';return}try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
 const loc=(c,k)=>c.pages.find(p=>p.lines.some(l=>l.key===k));
 const flagged=(d,id,c)=>Object.keys(d.pins).filter(k=>loc(c,k)?.id===id).length;
 const fmtTime=x=>new Date(x).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -32,8 +33,8 @@ function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
  S.apply(game,document.body);
  $('#deskGrid').hidden=view!=='desk';
- for(const key of ['guide','archive','redaction','cabinet','stationery','account'])$('#'+key+'View').hidden=view!==key;
- for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ for(const key of ['guide','archive','redaction','cabinet','stationery','achievements','account'])$('#'+key+'View').hidden=view!==key;
+ for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAchievements','achievements'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
  $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
  if(view==='guide')return;
@@ -41,6 +42,7 @@ function render(){
  if(view==='redaction'){$('#redactionView').innerHTML='<div class="jp-archive-wayfinding"><button type="button" class="secondary" id="redactionBack">Back to archive</button></div>'+Redaction.render(game);return}
  if(view==='cabinet'){$('#cabinetView').innerHTML=Filing.render(game)+Cab.render(game,esc);return}
  if(view==='account'){window.JPAccount.render();return}
+ if(view==='achievements'){$('#achievementsView').innerHTML=Awards.render(game,awardFilter);return}
  if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
  const c=current(),d=docket(c);renderTray();
  $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?categoriesFor(c).find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="jp-case-meta"><span class="pill case-person">'+esc(c.nm)+'</span><span class="pill">'+esc(Shift.describe(c))+' · '+c.pages.length+' source sheets</span>'+(c.diagnostic?'<span class="pill jp-diagnostic-case-pill">Simulation only</span>':'')+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="ledger">Jump to error log ('+Object.keys(d.pins).length+')</button></div>';
@@ -128,7 +130,7 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The '+c.pages.length+' source sheets and desk references. Solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){const c=current(),d=docket(c);d.step=s;notice='';save();render();window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to($('#stageTitle'),'nearest',true);announce(stages[s]);}
-function setView(v){const changed=view!==v;view=v;notice='';if(v!=='guide'&&location.hash.startsWith('#guide-'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function setView(v){const changed=view!==v;view=v;notice='';if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='achievements'&&location.hash==='#achievements'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const fieldLabel=(c,k)=>(k==='dxRuling'?'Fictional diagnosis':DX.rulingNotes.find(([id])=>id===k)?.[1])??(k==='policy'&&c?.diagnostic?'Documentation completeness and handoff':reportLabels[k]);
 const worksheetFields=c=>Psych.worksheet(c,B.fieldsFor?.(c)??B.fields);
@@ -159,7 +161,7 @@ function send(c,d){
  const audit=G.audit(c,d);
  if(!audit.ok){Close.noteReview(d,audit);auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();window.JPMotion.to($('.audit-result'));return}
  const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
- const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,...(c.psychology?{psychology:true,categoryName:c.cat.name}:{}),...(c.diagnostic?{diagnostic:true}:{}),receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),stampColor:S.stampColor(game),sentAt:Date.now()};
+ const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,...(c.profile?{profile:c.profile}:{}),...(c.psychology?{psychology:true,categoryName:c.cat.name}:{}),...(c.diagnostic?{diagnostic:true}:{}),receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),stampColor:S.stampColor(game),sentAt:Date.now()};
  game.history.push(record);
  Filing.enqueue(game,record);
  delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);
@@ -213,6 +215,7 @@ document.addEventListener('click',e=>{
  if(b.id==='trayLogbook'){setView('archive');const title=$('#jp-closeout-queue-title');if(title){title.tabIndex=-1;window.JPMotion.to(title,'start',true);}return}
  if(b.id==='receiptFiling'){if($('#modal').open)$('#modal').close();setView('cabinet');window.JPMotion.to($('#jp-physical-filing-title'),'start',true);return}
  if(b.id==='navCabinet'){setView('cabinet');return}
+ if(b.id==='navAchievements'||b.id==='guideOpenAchievements'){setView('achievements');return}
  if(b.id==='navStationery'){setView('stationery');return}
  if(b.dataset.archiveOpen){openRecord(Number(b.dataset.archiveOpen));return}
  if(b.dataset.returnReport){openRecord(Number(b.dataset.returnReport));return}
@@ -295,6 +298,8 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target;if(t.id==='jp-diagnostic-ack'){const confirm=$('#confirmDiagnosticIntake');if(confirm)confirm.disabled=!t.checked;return;}if(addonEvent(e))return;if(t.id==='recordPaperSelect'){updateRecordPaper(t.value);return}
+ if(t.id==='jp-ach-filter'&&Awards.filters.includes(t.value)){awardFilter=t.value;render();buttonFocus('#jp-ach-filter');return}
+ if(t.id==='jp-ach-notice'){Awards.mute(game,!t.checked);if(!t.checked)awardNotices.clear();save();return}
  const c=current(),d=docket(c);
  if(t.id==='trayFilter'){trayFilter=t.value;renderTray();return}
  if(t.id==='jp-shift-profile'&&Shift.options.some(([key])=>key===t.value)){game.shiftProfile=t.value;save();renderTray();announce('Next arrival: '+Shift.options.find(([key])=>key===t.value)[1]+'. Existing folders are unchanged.');return}
@@ -424,7 +429,9 @@ function updateRecordPaper(id){
 
 let guestSession=null, inCloudDesk=false;
 window.JPAccount.bridge(()=>inCloudDesk?guestSession:game);
+document.addEventListener('jp-desk-reset-complete',()=>{Awards.resetCompleted(game);save();if(view==='achievements')render();});
 window.addEventListener('jp-account-mode',e=>{
+ awardFilter='all';
  if(e.detail.active&&!inCloudDesk)guestSession=game;
  game=seedDesk(e.detail.active?e.detail.game:(guestSession??read()));
  inCloudDesk=e.detail.active;
@@ -446,5 +453,9 @@ function openGuideAnchor(){
  target.tabIndex=-1;
  window.JPMotion.to(target,'start',true);
 }
-if(location.hash.startsWith('#guide-'))openGuideAnchor();
-window.addEventListener('popstate',openGuideAnchor);
+function openDeskAnchor(){
+ if(location.hash==='#achievements'){setView('achievements');return;}
+ openGuideAnchor();
+}
+openDeskAnchor();
+window.addEventListener('popstate',openDeskAnchor);

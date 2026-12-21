@@ -117,13 +117,14 @@
  }
  function install(doc){
   const selector='[data-jp-desk-reset]';
-  let dialog,origin,m=model(),drag,suppressUntil=0;
+  let dialog,origin,m=model(),drag,suppressUntil=0,credited=false;
   const $=sel=>dialog.querySelector(sel);
   function status(note=''){
    const n=count(m),boardCount=stations.filter(s=>complete(m,s)).length;
    $('.jp-reset-tally').textContent=boardCount+' / '+stations.length+' stations tidy';
    $('.jp-reset-progress').value=n;
    $('.jp-reset-finish').hidden=n!==total;
+   if(n===total&&!credited){credited=true;doc.dispatchEvent(new CustomEvent('jp-desk-reset-complete'));}
    $('.jp-reset-restart').hidden=n===0;
    const helper=m.held?'Holding '+toolLabel(m.held)+'. Choose a destination.':'';
    $('.jp-reset-status').textContent=[note,helper].filter(Boolean).join(' ')||(n===total?'All four stations are tidy.':'Nothing changes your casework.');
@@ -172,7 +173,7 @@
     const b=e.target.closest?.('button');if(!b)return;
     const d=b.dataset;
     if(d.resetClose!==undefined){el.close();return;}
-    if(d.resetRestart!==undefined){m=model();paint('The desk mat is ready to tidy again.','[data-reset-station="tabs"]');return;}
+    if(d.resetRestart!==undefined){m=model();credited=false;paint('The desk mat is ready to tidy again.','[data-reset-station="tabs"]');return;}
     if(d.resetStation&&station(m,d.resetStation)){paint('','[data-reset-station="'+m.station+'"]');return;}
     if(d.resetTool){if(Date.now()<suppressUntil&&e.detail>0){suppressUntil=0;return;}pick(d.resetTool,e.detail===0);return;}
     if(d.resetDrop){placeUI(m.held,d.resetDrop);return;}
@@ -233,7 +234,7 @@
    dialog??=makeDialog();
    if(dialog.open)return;
    origin=trigger??doc.activeElement;
-   m=model();suppressUntil=0;paint();
+   m=model();credited=false;suppressUntil=0;paint();
    dialog.showModal();
    $('#jp-reset-title').focus({preventScroll:true});
    dialog.scrollTop=0;

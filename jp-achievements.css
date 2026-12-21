@@ -1,0 +1,37 @@
+.jp-ach-book {padding:clamp(.85rem,2.4vw,2rem);min-width:0}
+.jp-ach-cover {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(9rem,1fr);align-items:center;gap:1rem;padding:clamp(.9rem,2.6vw,1.8rem);border:1px solid #e8c1d6;border-radius:1rem;background:linear-gradient(133deg,#fff8fc,#f6dfec)}
+.jp-ach-cover h2 {margin:.28rem 0 .4rem;font:700 clamp(1.7rem,4vw,2.75rem)/1.08 var(--serif)}
+.jp-ach-cover p {margin:.25rem 0;max-width:48ch;line-height:1.55}
+.jp-ach-summary {min-width:0;padding:.6rem 1rem;border-radius:.85rem;border:1px solid #dcb4ca;background:#fff9fc;text-align:center;display:grid;gap:.22rem}
+.jp-ach-summary strong {font:700 2rem/1.12 var(--serif);font-variant-numeric:tabular-nums}
+.jp-ach-summary strong span {font-size:1.16rem;font-weight:400}
+.jp-ach-summary label {font-size:.875rem}
+.jp-ach-controls {display:flex;align-items:center;gap:.52rem .7rem;flex-wrap:wrap;margin:1.15rem 0}
+.jp-ach-controls label {font-weight:650;font-size:.92rem}
+.jp-ach-controls select {max-width:100%;min-height:2.75rem}
+.jp-ach-notice-pref {display:inline-flex;align-items:center;gap:.46rem;margin-inline-start:auto;min-height:2.75rem;cursor:pointer}
+.jp-ach-notice-pref input {inline-size:1.13rem;block-size:1.13rem;accent-color:#93476e}
+.jp-ach-list {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16.6rem),1fr));gap:.75rem}
+.jp-ach-card {--seal-bg:#f8e9f1;--seal-ink:#7b4564;display:grid;grid-template-columns:3rem minmax(0,1fr);align-items:start;gap:.73rem;padding:.85rem;border:1px solid #e7cbd7;border-radius:.88rem;background:#fffafb;min-width:0}
+.jp-ach-card.is-earned {border-color:#ce9eb8;background:#fff9fc}
+.jp-ach-card.jp-ach-lilac {--seal-bg:#eee1f5;--seal-ink:#683e80}
+.jp-ach-card.jp-ach-mint {--seal-bg:#e1eee8;--seal-ink:#365e52}
+.jp-ach-card.jp-ach-peach {--seal-bg:#fae6da;--seal-ink:#824f45}
+.jp-ach-seal {display:grid;place-items:center;inline-size:3rem;block-size:3rem;border:1px dashed currentColor;border-radius:50%;color:#79546a;background:#fcf1f6}
+.jp-ach-card.is-earned .jp-ach-seal {border-style:solid;color:var(--seal-ink);background:var(--seal-bg);box-shadow:inset 0 0 0 3px #fff9}
+.jp-ach-seal svg {inline-size:1.5rem;block-size:1.5rem}
+.jp-ach-card h3 {margin:.1rem 0 .2rem;font:700 1.06rem/1.25 var(--serif);overflow-wrap:anywhere}
+.jp-ach-card p {margin:.16rem 0 .36rem;font-size:.875rem;line-height:1.43}
+.jp-ach-card .jp-ach-group {color:#765168;font-size:.8rem;margin:0;font-weight:650}
+.jp-ach-meta {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.22rem .45rem;font-size:.8125rem;font-variant-numeric:tabular-nums;color:#714c63;margin-top:.58rem}
+.jp-ach-card.is-earned .jp-ach-meta span:first-child {font-weight:700;color:#713453}
+.jp-ach-book progress {display:block;width:100%;height:.38rem;margin:.36rem 0 .05rem;accent-color:#9c4a74}
+.jp-ach-note,.jp-ach-empty {justify-self:start;line-height:1.55;margin:.85rem 0 .1rem;color:#704d62;font-size:.9rem}
+#jp-ach-toast {opacity:0;position:fixed;z-index:16;inset:auto max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) auto;max-inline-size:min(25rem,calc(100% - 2rem));background:#fff5fb;color:#592943;border:1px solid #c694b0;border-radius:.88rem;box-shadow:0 6px 24px #6b32502e;padding:.72rem .95rem;font-weight:650;pointer-events:none}
+#jp-ach-toast.is-visible {opacity:1;animation:jp-ach-arrive .25s ease-out both}
+@keyframes jp-ach-arrive {from{opacity:0;transform:translateY(.32rem)}to{opacity:1;transform:none}}
+body.contrast :is(.jp-ach-cover,.jp-ach-summary,.jp-ach-card,#jp-ach-toast) {border-color:currentColor;background:white}
+@media(min-width:761px){body.jp-modern.prime .mast-in nav {flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:760px){body.jp-modern.prime .mast-in>nav {grid-template-columns:repeat(3,minmax(0,1fr))}body.jp-modern.prime .mast-in>nav #navAccount {grid-column:auto}body.jp-modern.prime #navAchievements {overflow-wrap:anywhere}}
+@media(max-width:480px){.jp-ach-cover {grid-template-columns:1fr}.jp-ach-summary {padding:.56rem .72rem}.jp-ach-notice-pref {margin-inline-start:0;width:100%}}
+@media(prefers-reduced-motion:reduce){#jp-ach-toast.is-visible {animation:none}}
