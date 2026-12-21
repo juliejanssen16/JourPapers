@@ -1,0 +1,16 @@
+.jp-clock-actions{display:flex;align-items:center;gap:.45rem .7rem;flex-wrap:wrap}
+.jp-saving-control{display:flex;gap:.28rem .5rem;align-items:center;flex-wrap:wrap}
+#jp-saving-state{font-size:.77rem;color:#704d61}
+.jp-saving-toggle{font-size:.84rem;font-weight:780;line-height:1.24;border:1px solid #ba789f;color:#773458;background:#ffeff8;padding:.35rem .58rem;border-radius:8px;min-height:34px}
+.jp-saving-toggle:hover{background:#efd0e2}
+.jp-saving-toggle[data-saving=on]{border-color:#9a517a;background:#ffe4f2}
+#jp-saving-dialog{background:#fff8fc;border:1px solid #e8bfd5;border-radius:16px}
+#jp-saving-dialog h2{margin:.06rem 0 .58rem;font-size:1.8rem}
+#jp-saving-dialog p{margin:.55rem 0}
+#jp-saving-dialog .choice-actions{display:flex;gap:.52rem;flex-wrap:wrap;margin-top:.85rem}
+#jp-saving-dialog .choice-actions button{flex:1 1 159px}
+#jp-saving-dialog .choice-detail{font-size:.89rem;color:#634253}
+#jp-saving-status{color:#694056;font-size:.81rem}
+#jp-saving-status:empty{display:none}
+@media(max-width:500px){.jp-clock-actions{width:100%;justify-content:space-between}}
+@media print{#jp-saving-dialog{display:none!important}}

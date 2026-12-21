@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function read(){try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return G.defaults()}
+function read(fallback=G.defaults()){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return fallback}
 let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,audio;
 const current=()=>G.makeCase(game.active), docket=c=>{
  const d=game.cases[c.n]??(game.cases[c.n]=G.initial(c));
@@ -12,7 +12,7 @@ const known=new Set(['name','reference','eventDate','area','evidence','qty','tot
 const severity={routine:'Routine',important:'Important',blocking:'Blocking'};
 const categoryOptions=sel=>'<option value="">Choose a department</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(sel===x.key?'selected':'')+'>'+x.name+'</option>').join('');
 const announce=t=>{$('#live').textContent=t};
-const save=()=>{try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
+const save=(write=true)=>{if(!window.JPPrivacy?.allowed()){$('#saveMessage').textContent='Saving off. New progress stays in this tab.';return}if(!write){$('#saveMessage').textContent='Browser saving on.';return}try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
 const loc=(c,k)=>c.pages.find(p=>p.lines.some(l=>l.key===k));
 const flagged=(d,id,c)=>Object.keys(d.pins).filter(k=>loc(c,k)?.id===id).length;
 const fmtTime=x=>new Date(x).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -255,4 +255,8 @@ function selectManual(i,focus=true){
  $('#manualPage').innerHTML='<div class="eyebrow">HANDBOOK SECTION '+(i+1)+' / '+window.JourHandbook.length+'</div><h3>'+esc(a[0])+'</h3>'+a[1];
  if(focus)$('#manualPage').focus();
 }
+window.addEventListener('jp-saving-change',e=>{
+ if(e.detail.restore){game=read(game);notice='';auditReview=null;cleanMessage='';render();}
+ save(!e.detail.external);
+});
 render();save();

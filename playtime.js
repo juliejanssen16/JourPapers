@@ -58,7 +58,12 @@
     const uid = (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));
     let count = 0, pending = [], saved = [], saving = false, previousWrite = performance.now(), suspended = false, focusLost = false, lastMove = -Infinity;
     const foreground = () => !suspended && !focusLost && document.visibilityState === 'visible' && document.hasFocus();
-    const sample = tracker(performance.now(),Date.now(),foreground());
+    const canStore = () => window.JPPrivacy?.allowed() === true;
+    let sample = tracker(performance.now(),Date.now(),foreground());
+    function loadSaved() {
+      if(!canStore()) return;
+      try{saved=snapshot(localStorage).spans;consolidate();}catch{available=false;}
+    }
 
     function read(st, key) {
       try {const v = JSON.parse(st.getItem(key) || '[]');return Array.isArray(v)?v:[];}
@@ -82,9 +87,9 @@
       saved = spans;
     }
     function consolidate() {
-      if (!available || saving) return;
+      if (!available || saving || !canStore()) return;
       saving=true;
-      const run=()=>{try{collect(localStorage);}catch{available=false;}};
+      const run=()=>{if(!canStore())return;try{collect(localStorage);}catch{available=false;}};
       if(navigator.locks?.request) {
         navigator.locks.request(KEY,run).catch(run).finally(()=>{saving=false;});
       } else {
@@ -93,7 +98,7 @@
     }
     function flush() {
       previousWrite=performance.now();
-      if (!available || pending.length === 0) return;
+      if (!available || !canStore() || pending.length === 0) return;
       try {
         // Each batch has its own key: a second tab can never delete a batch that was still being appended to.
         localStorage.setItem(PREFIX+uid+':'+(++count),JSON.stringify(pending));
@@ -105,7 +110,7 @@
     function paint(r) {
       const t=timeText(total(mergeIntervals(saved,pending)));
       if(value.textContent!==t) value.textContent=t;
-      const state=!available?'Not saved: browser storage unavailable':r.running?'Counting · saved automatically':r.idle?'Paused · idle':'Paused · window inactive';
+      const state=!available?'Not saved: browser storage unavailable':!canStore()?(r.running?'Session only · not saved':'Paused · session only'):r.running?'Counting · saved automatically':r.idle?'Paused · idle':'Paused · window inactive';
       if(status.textContent!==state) status.textContent=state;
     }
     function step(wake=false, commit=false) {
@@ -119,14 +124,18 @@
       if(e.type==='pointermove'){const now=performance.now();if(now-lastMove<500)return;lastMove=now;}
       step(true);
     }
-    try {saved=snapshot(localStorage).spans;consolidate();}
-    catch {available=false;}
+    loadSaved();
+    window.addEventListener('jp-saving-change',()=>{
+      saved=[];pending=[];available=true;previousWrite=performance.now();
+      sample=tracker(performance.now(),Date.now(),foreground());
+      loadSaved();step(true);
+    });
     document.addEventListener('visibilitychange',()=>step(document.visibilityState==='visible',true));
     window.addEventListener('blur',()=>{focusLost=true;step(false,true);});
     window.addEventListener('focus',()=>{focusLost=false;step(true,true);});
     window.addEventListener('pagehide',()=>{suspended=true;step(false,true)});
     window.addEventListener('pageshow',()=>{suspended=false;focusLost=!document.hasFocus();step(true)});
-    window.addEventListener('storage',e=>{if(available&&e.key===KEY){saved=mergeIntervals(saved,read(localStorage,KEY));step();}});
+    window.addEventListener('storage',e=>{if(available&&canStore()&&e.key===KEY){saved=mergeIntervals(saved,read(localStorage,KEY));step();}});
     for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart','input']) document.addEventListener(ev,active,{passive:true});
     setInterval(step,500);
     step();

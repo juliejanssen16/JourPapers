@@ -1,12 +1,12 @@
 'use strict';
 const $=s=>document.querySelector(s), JP=window.JP, saveKey='jourpapers-save-v1';
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const read=()=>{try{const q=JSON.parse(localStorage.getItem(saveKey));if(q?.v===1&&Array.isArray(q.log)&&Number.isSafeInteger(q.shift)&&q.shift>=0)return {...JP.defaults(),...q,prefs:{...JP.defaults().prefs,...q.prefs}}}catch{}return JP.defaults()};
+const read=(fallback=JP.defaults())=>{if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(saveKey));if(q?.v===1&&Array.isArray(q.log)&&Number.isSafeInteger(q.shift)&&q.shift>=0)return {...JP.defaults(),...q,prefs:{...JP.defaults().prefs,...q.prefs}}}catch{}return fallback};
 let state=read(), doc='form', view='desk', archiveFilter='all', feedbackKey='', hintKey='', canSave=true, audio;
 const stampName=s=>s==='approve'?'Approve':'Return';
 const current=()=>JP.makeCase(state.shift,Math.min(state.index,5));
 const draft=c=>state.drafts[c.key]??(state.drafts[c.key]={marks:[],stamp:'',note:''});
-function save(){try{localStorage.setItem(saveKey,JSON.stringify(state));canSave=true}catch{canSave=false;$('footer span:last-child').textContent='Browser storage is unavailable. Progress lasts until this tab closes.'}}
+function save(write=true){const footer=$('footer span:last-child');if(!window.JPPrivacy?.allowed()){footer.textContent='Saving off. New progress stays in this tab.';return}if(!write){footer.textContent='Browser saving on.';return}try{localStorage.setItem(saveKey,JSON.stringify(state));canSave=true;footer.textContent='Progress autosaves in this browser.'}catch{canSave=false;$('footer span:last-child').textContent='Browser storage is unavailable. Progress lasts until this tab closes.'}}
 function announce(t){$('#announcement').textContent=t}
 function prefs(){for(const [k,cls] of [['focus','focus-mode'],['contrast','contrast'],['large','large-text']])document.body.classList.toggle(cls,state.prefs[k])}
 function sound(){
@@ -55,7 +55,7 @@ function review(c,a){
 function shiftEnd(){
  const cases=state.log.filter(x=>x.shift===state.shift), clean=cases.filter(x=>x.tries===1).length;
  $('#work').innerHTML='<section class="panel empty" id="shiftEnd" tabindex="-1"><div class="eyebrow">TRAY CLEARED</div><h3>'+esc(shiftLabel())+' complete</h3><p>All six forms are filed. You got '+clean+' right on the first review.'+(state.shift===3?' You’ve finished all four story shifts. The open desk is available whenever you want more paperwork.':'')+'</p><div class="review-actions"><button class="primary" id="nextShift">'+(state.shift>=3?'Open the next tray':'Start shift '+(state.shift+2))+'</button><button class="secondary" data-view="archive">Browse archive</button></div></section>';
- $('#tools').innerHTML='<section class="panel notes"><div class="eyebrow">OFF THE CLOCK</div><h3>Time for tea</h3><p>No timer, no deadlines. Your progress is saved here.</p></section>';
+ $('#tools').innerHTML='<section class="panel notes"><div class="eyebrow">OFF THE CLOCK</div><h3>Time for tea</h3><p>No timer, no deadlines. Check Browser saving above to see whether this desk will keep your progress.</p></section>';
 }
 function renderArchive(){
  const badges=[['❀','First stamp','File your first case.',state.log.length>0],['♧','Clear tray','File your first six cases.',state.log.length>=6],['▤','Eagle eye','Get three cases right first try in a row.',state.best>=3],['⌂','Town clerk','Finish all 24 story cases.',state.log.length>=24]];
@@ -120,5 +120,9 @@ document.addEventListener('keydown',e=>{
  if(!state.prefs.keys||view!=='desk'||state.index>=6||$('#modal').open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input, textarea, select, [contenteditable]'))return;
  const keys={'1':'form','2':'ref','3':'both'};if(keys[e.key]){e.preventDefault();setDoc(keys[e.key],true)}
  if(e.key==='['||e.key===']'){e.preventDefault();setStamp(e.key==='['?'approve':'return')}
+});
+window.addEventListener('jp-saving-change',e=>{
+ if(e.detail.restore){state=read(state);doc='form';hintKey='';feedbackKey='';render();}
+ save(!e.detail.external);
 });
 save();render();
