@@ -2,7 +2,9 @@
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function read(fallback=G.defaults()){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return fallback}
 let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,audio;
-const current=()=>G.makeCase(game.active), docket=c=>{
+const R=window.JPRevisions,S=window.JPStationery,Cab=window.JPCabinet;
+const caseByN=n=>R.createCase(G,n,game);
+const current=()=>caseByN(game.active), docket=c=>{
  const d=game.cases[c.n]??(game.cases[c.n]=G.initial(c));
  if(d.edition!==3){if(d.step===3)d.step=4;d.edition=3;d.scan=null;d.verify={};d.signer={};d.signatures={};d.compare=false;d.compareGroup='all';d.compared={};}
  return d;
@@ -20,11 +22,15 @@ const origIdx=(c,p)=>c.pages.findIndex(q=>q.id===p.src)+1;
 function sound(){if(!game.prefs.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio??=new A();if(audio.state==='suspended')audio.resume().catch(()=>{});const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(175,t);o.frequency.exponentialRampToValueAtTime(65,t+.14);v.gain.setValueAtTime(.043,t);v.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+.15)}catch{}}
 function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
- $('#deskGrid').hidden=view!=='desk';$('#archiveView').hidden=view!=='archive';
- for(const [id,v] of [['navDesk','desk'],['navArchive','archive']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ S.apply(game,document.body);
+ $('#deskGrid').hidden=view!=='desk';
+ for(const key of ['archive','cabinet','stationery'])$('#'+key+'View').hidden=view!==key;
+ for(const [id,v] of [['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
  $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
  if(view==='archive'){renderArchive();return}
+ if(view==='cabinet'){$('#cabinetView').innerHTML=Cab.render(game,esc);return}
+ if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
  const c=current(),d=docket(c);renderTray();
  $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?G.categories.find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="pill case-person">'+esc(c.nm)+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav>';
  renderScreen(c,d);renderLedger(c,d);
@@ -35,12 +41,12 @@ function renderTray(){
  select.innerHTML='<option value="all">All folders</option><option value="none">Unsorted only</option>'+G.categories.map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');
  select.value=trayFilter;
  const tray=game.queue.filter(n=>trayFilter==='all'||(game.cases[n]?.category||'none')===trayFilter);
- $('#docketList').innerHTML=tray.length?tray.map(n=>{const c=G.makeCase(n), d=game.cases[n],cat=G.categories.find(x=>x.key===d?.category);return '<button class="tray-folder '+(n===game.active?'active':'')+'" data-case="'+n+'" '+(n===game.active?'aria-current="true"':'')+'><span class="folder-glyph" aria-hidden="true">'+(cat?.icon??'▰')+'</span><span><strong>'+esc(c.event)+'</strong><small>'+c.id+' · '+esc(cat?.name??'Unsorted')+'</small></span></button>'}).join(''):'<p class="quiet tray-empty">No folders in this category.</p>';
+ $('#docketList').innerHTML=tray.length?tray.map(n=>{const c=caseByN(n), d=game.cases[n],cat=G.categories.find(x=>x.key===d?.category);return '<button class="tray-folder '+(n===game.active?'active':'')+'" data-case="'+n+'" '+(n===game.active?'aria-current="true"':'')+'><span class="folder-glyph" aria-hidden="true">'+(cat?.icon??'▰')+'</span><span><strong>'+esc(c.event)+'</strong><small>'+c.id+' · '+esc(cat?.name??'Unsorted')+(game.revisions?.[n]?' · Returned':'')+'</small></span></button>'}).join(''):'<p class="quiet tray-empty">No folders in this category.</p>';
 }
 function renderScreen(c,d){
  const names=['Intake & cleanup','Dossier reader','Supervisor report','Sign the papers','Scan station'];
  const tag=['PHYSICAL DESK','DOCUMENT REVIEW','CLERK’S WORKSHEET','SIGNING DESK','INTERNAL DISPATCH'][d.step];
- $('#screen').innerHTML='<article class="panel stage"><div class="stage-head"><div class="eyebrow">'+tag+'</div><h3 tabindex="-1" id="stageTitle">'+names[d.step]+'</h3></div>'+(notice?'<p class="stage-notice" id="notice" role="status">'+esc(notice)+'</p>':'')+[()=>sortScreen(c,d),()=>reader(c,d),()=>report(c,d),()=>signDesk(c,d),()=>scanner(c,d)][d.step]()+'</article>';if(d.step===3)paintPads(d);
+ $('#screen').innerHTML='<article class="panel stage"><div class="stage-head"><div class="eyebrow">'+tag+'</div><h3 tabindex="-1" id="stageTitle">'+names[d.step]+'</h3></div>'+returnBanner(c)+(notice?'<p class="stage-notice" id="notice" role="status">'+esc(notice)+'</p>':'')+[()=>sortScreen(c,d),()=>reader(c,d),()=>report(c,d),()=>signDesk(c,d),()=>scanner(c,d)][d.step]()+'</article>';if(d.step===3)paintPads(d);
 }
 function sortScreen(c,d){
  const status=G.clean(c,d);
@@ -72,7 +78,7 @@ function showAudit(c,z){
 }
 function renderArchive(){
  const query=archiveQuery.trim().toLowerCase(), items=game.history.slice().reverse().filter(e=>(archiveFilter==='all'||e.category===archiveFilter)&&(!query||[e.id,e.event,e.nm,e.receipt].join(' ').toLowerCase().includes(query)));
- $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, exact notes and annotations from every packet you send.</p></div><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=G.makeCase(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><dl class="archive-report">'+['findings','advice','follow','outcome'].map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):e.memo[k])+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
+ $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, exact notes and annotations from every packet you send.</p></div><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=caseByN(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><div class="stage-actions"><button class="secondary" data-archive-open="'+e.n+'">Open filed copy</button></div><dl class="archive-report">'+['findings','advice','follow','outcome'].map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):e.memo[k])+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
 }
 function openModal(title,body,cls=''){
  const m=$('#modal');returnFocus=document.activeElement;
@@ -88,7 +94,7 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The eight source sheets and active register; solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){const c=current(),d=docket(c);d.step=s;notice='';save();render();$('#stageTitle')?.focus();announce(stages[s]);}
-function setView(v){view=v;notice='';render();$('#'+(v==='desk'?'workbench':'archiveView')).focus();window.scrollTo(0,0)}
+function setView(v){view=v;notice='';render();$('#'+(v==='desk'?'workbench':v+'View')).focus();window.scrollTo(0,0)}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');e.focus();e.scrollIntoView({block:'center'});}}
 function validatePrep(c,d){
  const s=G.clean(c,d), missing=G.reportCheck(d), errors=[];
@@ -116,18 +122,29 @@ function send(c,d){
  const audit=G.audit(c,d);
  if(!audit.ok){auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();$('.audit-result')?.scrollIntoView({block:'nearest'});return}
  const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
- game.history.push({n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,sentAt:Date.now()});
- delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);game.queue.push(game.next++);game.active=game.queue[0];
+ const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),sentAt:Date.now()};
+ game.history.push(record);
+ delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);
+ const follow=R.schedule(G,game,c,record), followN=Number(follow?.n??follow?.idNumber);
+ const hasFollow=Number.isSafeInteger(followN)&&game.queue.includes(followN);
+ if(!hasFollow)game.queue.push(game.next++);
+ game.active=game.queue[0];
  notice='';auditReview=null;cleanMessage='';sound();save();render();
- openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">FILED ✓</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p></div><div class="stage-actions"><button class="secondary" id="receiptArchive">View archive</button><button class="primary" data-close>Next dossier</button></div>');
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+'<button class="secondary" id="receiptArchive">View archive</button><button class="primary" data-close>Next dossier</button></div>');
 }
 function invalidate(d){d.scan=null;d.signatures={};notice='';auditReview=null}
 document.addEventListener('click',e=>{
+ if(addonEvent(e))return;
  const b=e.target.closest('button');if(!b)return;
  const c=current(),d=docket(c);
  if(b.hasAttribute('data-close')){$('#modal').close();return}
  if(b.id==='navDesk'){setView('desk');return}
  if(b.id==='navArchive'||b.id==='receiptArchive'){if($('#modal').open)$('#modal').close();setView('archive');return}
+ if(b.id==='navCabinet'){setView('cabinet');return}
+ if(b.id==='navStationery'){setView('stationery');return}
+ if(b.dataset.archiveOpen){openRecord(Number(b.dataset.archiveOpen));return}
+ if(b.dataset.returnReport){openRecord(Number(b.dataset.returnReport));return}
+ if(b.dataset.returnCase){if($('#modal').open)$('#modal').close();game.active=Number(b.dataset.returnCase);auditReview=null;cleanMessage='';save();setView('desk');return}
  if(b.id==='navSettings'){openSettings();return}
  if(b.id==='handbook'){openHandbook();return}
  if(b.id==='compareOpen'||b.id==='compareClose'){d.compare=b.id==='compareOpen';save();renderScreen(c,d);buttonFocus(d.compare?'#compareGroup':'#compareOpen');return}
@@ -156,6 +173,7 @@ document.addEventListener('click',e=>{
 });
 $('#modal').addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else if(view==='desk')$('#workbench').focus({preventScroll:true})});
 document.addEventListener('submit',e=>{
+ if(addonEvent(e))return;
  if(e.target.id!=='markForm')return;e.preventDefault();
  const c=current(),d=docket(c),k=e.target.dataset.line, type=$('#issueType').value;
  if(!type)return;
@@ -170,7 +188,8 @@ document.addEventListener('input',e=>{
  if(t.id==='dispatchNote'){d.dispatch=t.value;save()}
 });
 document.addEventListener('change',e=>{
- const t=e.target,c=current(),d=docket(c);
+ const t=e.target;if(addonEvent(e))return;if(t.id==='recordPaperSelect'){updateRecordPaper(t.value);return}
+ const c=current(),d=docket(c);
  if(t.id==='trayFilter'){trayFilter=t.value;renderTray();return}
  if(t.id==='compareGroup'){d.compareGroup=t.value;save();renderScreen(c,d);buttonFocus('#compareGroup');return}
  if(t.id==='category'){d.category=t.value;invalidate(d);save();render();buttonFocus('#category');return}
@@ -205,7 +224,7 @@ function redrawPad(p,d,k){
  const g=p.getContext('2d');if(!g)return;
  const w=p.width,h=p.height;g.clearRect(0,0,w,h);
  g.strokeStyle='#c9a0b7';g.lineWidth=1;g.setLineDash([6,7]);g.beginPath();g.moveTo(20,.76*h);g.lineTo(w-20,.76*h);g.stroke();g.setLineDash([]);
- g.strokeStyle='#793759';g.fillStyle='#793759';g.lineWidth=3.7;g.lineJoin='round';g.lineCap='round';
+ g.strokeStyle=S.ink(game);g.fillStyle=S.ink(game);g.lineWidth=3.7;g.lineJoin='round';g.lineCap='round';
  for(const stroke of d.signatures[k]??[]){if(!stroke.length)continue;if(stroke.length===1){g.beginPath();g.arc(stroke[0][0]*w,stroke[0][1]*h,1.9,0,Math.PI*2);g.fill();continue}g.beginPath();stroke.forEach((v,i)=>{g[i?'lineTo':'moveTo'](v[0]*w,v[1]*h)});g.stroke()}
  const ps=padStates.get(p);if(ps?.keyboard){g.strokeStyle='#9d3a68';g.lineWidth=1.5;g.beginPath();g.arc(ps.cursor[0]*w,ps.cursor[1]*h,6,0,Math.PI*2);g.stroke()}
 }
@@ -242,7 +261,7 @@ function inkAction(d,k,kind){
 }
 function archiveSigned(e){
  if(!e.verify||!e.ink)return '';
- const ink=k=>'<svg class="receipt-ink" viewBox="0 0 720 250" aria-label="'+esc(inkNames[k])+' signature" role="img">'+(e.ink[k]??[]).map(st=>'<polyline points="'+st.map(([x,y])=>Math.round(x*720)+','+Math.round(y*250)).join(' ')+'" fill="none" stroke="#793759" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
+ const ink=k=>'<svg class="receipt-ink" viewBox="0 0 720 250" aria-label="'+esc(inkNames[k])+' signature" role="img">'+(e.ink[k]??[]).map(st=>'<polyline points="'+st.map(([x,y])=>Math.round(x*720)+','+Math.round(y*250)).join(' ')+'" fill="none" stroke="'+esc(/^#[a-f0-9]{6}$/i.test(e.inkColor??'')?e.inkColor:'#793759')+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
  return '<details><summary>Signed verification worksheet</summary><p>Fictional clerk: <strong>'+esc(e.signer.name)+'</strong> · Desk '+esc(e.signer.desk)+'</p><dl class="archive-report">'+B.fields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.verify[k])+'</dd></div>').join('')+'</dl><div class="archived-ink">'+Object.entries(inkNames).map(([k,n])=>'<figure><figcaption>'+esc(n)+'</figcaption>'+ink(k)+'</figure>').join('')+'</div></details>';
 }
 function openHandbook(){
@@ -255,6 +274,40 @@ function selectManual(i,focus=true){
  $('#manualPage').innerHTML='<div class="eyebrow">HANDBOOK SECTION '+(i+1)+' / '+window.JourHandbook.length+'</div><h3>'+esc(a[0])+'</h3>'+a[1];
  if(focus)$('#manualPage').focus();
 }
+function addonEvent(e){
+ const ctx={game,save,render,openRecord,announce};
+ if(view==='cabinet')return Cab.handle(e,ctx)===true;
+ if(view==='stationery')return S.handle(e,ctx)===true;
+ return false;
+}
+function previousEntry(n){
+ const meta=game.revisions?.[n];
+ if(!meta)return null;
+ const prev=Number(meta.previousN??meta.prevN??meta.previous??meta.from);
+ return game.history.find(e=>e.n===prev)||null;
+}
+function returnBanner(c){
+ if(!game.revisions?.[c.n])return '';
+ const last=previousEntry(c.n);
+ return '<div class="jp-return-banner"><div><div class="eyebrow">RETURNED TO YOUR DESK</div><strong>Revised packet</strong><small>Check what changed against the report you sent last time.</small></div>'+(last?'<button class="secondary" data-return-report="'+last.n+'">Read previous report</button>':'')+'</div>';
+}
+let selectedRecord=null;
+function openRecord(n){
+ const e=typeof n==='object'&&n!==null?n:game.history.find(x=>x.n===Number(n));
+ if(!e)return;selectedRecord=e;
+ const c=caseByN(e.n), labels=['findings','advice','follow','outcome'];
+ const disposition=e.memo?.outcome==='release'?'Released for processing':'Returned for corrections';
+ const marks=Object.entries(e.pins??{});
+ const body='<div class="jp-file-copy"><div class="eyebrow">READ-ONLY DESK COPY · '+esc(e.receipt)+'</div><h3>'+esc(e.event)+'</h3><p class="quiet">'+esc(e.nm)+' · '+esc(disposition)+'</p><details class="jp-file-report" open><summary>Original supervisor report</summary><dl>'+labels.map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?disposition:e.memo?.[k]||'Not recorded')+'</dd></div>').join('')+'</dl></details><details class="jp-file-report"><summary>Original error log ('+marks.length+')</summary>'+(marks.length?'<ul>'+marks.map(([k,a])=>{const page=loc(c,k),line=page?.lines.find(l=>l.key===k);return '<li><strong>'+esc(line?.label??k)+'</strong> · '+esc(G.issueTypes[a.type]??a.type)+(line?' · <span>'+esc(line.value)+'</span>':'')+(a.note?'<p>'+esc(a.note)+'</p>':'')+'</li>'}).join('')+'</ul>':'<p>No errors were recorded.</p>')+'</details><label for="recordPaperSelect">Open a filed sheet</label><select id="recordPaperSelect">'+[...c.pages,...c.refs].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><div id="jp-record-paper"></div></div>';
+ openModal('Filed copy · '+e.id,body,'jp-record-modal');
+ updateRecordPaper(c.pages[0].id);
+}
+function updateRecordPaper(id){
+ if(!selectedRecord||!$('#jp-record-paper'))return;
+ const c=caseByN(selectedRecord.n),p=[...c.pages,...c.refs].find(x=>x.id===id);if(!p)return;
+ $('#jp-record-paper').innerHTML='<article class="jp-copy-sheet"><div class="eyebrow">'+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>';
+}
+
 window.addEventListener('jp-saving-change',e=>{
  if(e.detail.restore){game=read(game);notice='';auditReview=null;cleanMessage='';render();}
  save(!e.detail.external);

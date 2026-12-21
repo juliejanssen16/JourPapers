@@ -1,0 +1,39 @@
+.jp-cabinet{margin:.85rem 0;border-radius:20px;overflow:hidden}
+.jp-cab-heading{padding:1.15rem clamp(.9rem,3vw,1.8rem);border-bottom:1px solid #e8c1d5;background:radial-gradient(ellipse at 83% 0,#e9cee7,transparent 58%),linear-gradient(112deg,#fff1f8,#f5d6e8)}
+.jp-cab-heading h2{margin:.22rem 0;color:#572f49}
+.jp-cab-heading p{margin:.35rem 0 0;color:#664254;font-size:.92rem}
+.jp-cab-layout{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,2fr);align-items:start;gap:clamp(.65rem,2vw,1.3rem);padding:clamp(.7rem,2.4vw,1.4rem)}
+.jp-cab-drawers{display:grid;gap:.45rem;padding:.65rem;background:linear-gradient(148deg,#f9e3ed,#f2d8e6);border:1px solid #e4bfd3;border-radius:13px;box-shadow:inset 0 1px 5px #9b477416}
+.jp-cabinet [data-cab-color="rose"]{--cab-fill:#f4d0e0;--cab-edge:#d6a0bb;--cab-text:#713e58}
+.jp-cabinet [data-cab-color="lavender"]{--cab-fill:#ebdaef;--cab-edge:#c6a9d2;--cab-text:#63456e}
+.jp-cabinet [data-cab-color="sage"]{--cab-fill:#e0ebdc;--cab-edge:#b5c8ab;--cab-text:#425b3e}
+.jp-cabinet [data-cab-color="cream"]{--cab-fill:#fae8d2;--cab-edge:#d9bfa7;--cab-text:#704e3a}
+.jp-cabinet [data-cab-color="blue"]{--cab-fill:#deebf6;--cab-edge:#abc4db;--cab-text:#3e5471}
+.jp-cab-drawer{width:100%;margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"label handle" "count handle";align-items:center;text-align:left;gap:0 .45rem;border:1px solid var(--cab-edge,#d6a0bb);border-radius:8px;color:var(--cab-text,#713e58);background:var(--cab-fill,#f4d0e0);box-shadow:0 2px 0 #78455d23,inset 0 1px 0 #fff8f9;padding:.52rem .6rem}
+.jp-cab-drawer:hover{box-shadow:0 3px 4px #78455d35,inset 0 1px 0 #fff8f9}
+.jp-cab-drawer[aria-pressed=true]{border-color:#a85c83;box-shadow:inset 0 0 0 1px #a85c83,0 2px 0 #78455d2b}
+.jp-cab-handle{grid-area:handle;width:1.85rem;height:.53rem;border:1px solid var(--cab-edge,#d6a0bb);border-radius:7px;background:#fff8f9;box-shadow:0 1px 1px #78455d40}
+.jp-cab-drawer-label{grid-area:label;font-size:.9rem;font-weight:780;overflow-wrap:anywhere;line-height:1.25}
+.jp-cab-drawer-count{grid-area:count;font-size:.74rem;line-height:1.25;margin-top:.17rem}
+.jp-cab-form-wrap{display:grid;gap:.39rem;margin-top:.24rem}
+.jp-cab-form{border:1px dashed #d1a5bd;border-radius:8px;background:#fff7fb;padding:.4rem .55rem}
+.jp-cab-form summary{cursor:pointer;color:#763955;font-size:.85rem;font-weight:740}
+.jp-cab-form form{display:grid;gap:.5rem;margin:.5rem 0 .11rem}
+.jp-cab-form label,.jp-cab-file-options label{display:grid;gap:.23rem;color:#70465e;font-size:.79rem;font-weight:700;min-width:0}
+.jp-cab-form input,.jp-cab-form select,.jp-cab-file-options select{width:100%;min-width:0;font:inherit;border:1px solid #dcb4c7;border-radius:6px;padding:.35rem .43rem;background:#fffafc;color:#5d344b}
+.jp-cab-stack{min-width:0}
+.jp-cab-stack-heading{display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:.25rem .1rem .68rem}
+.jp-cab-stack-heading h3{margin:.13rem 0 0;overflow-wrap:anywhere}
+.jp-cab-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:.86rem .75rem;align-items:start}
+.jp-cab-file{min-width:0;display:grid;justify-items:start;align-content:start;margin-top:.14rem}
+.jp-cab-file-tab{padding:.32rem .67rem;border:1px solid var(--cab-edge,#d6a0bb);border-radius:8px 8px 0 0;border-bottom:0;background:var(--cab-fill,#f4d0e0);color:var(--cab-text,#713e58);font:760 .77rem/1.3 system-ui,sans-serif;letter-spacing:.055em;margin-left:.28rem;z-index:1;overflow-wrap:anywhere;max-width:95%}
+.jp-cab-file-body{width:100%;min-width:0;padding:.67rem;border:1px solid var(--cab-edge,#d6a0bb);border-radius:8px;background:linear-gradient(165deg,var(--cab-fill,#f4d0e0),#fff6fb 70%);box-shadow:0 3px 0 #93507017}
+.jp-cab-file-body h4{margin:0;color:#553247;font-size:1.1rem;overflow-wrap:anywhere}
+.jp-cab-file-body p{margin:.3rem 0 .53rem;color:#5f3d54;font-size:.82rem;overflow-wrap:anywhere}
+.jp-cab-file-body button{margin:0;font-size:.86rem}
+.jp-cab-file-options{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.62rem}
+.jp-cab-empty{text-align:center;background:#fff5fa;color:#623b53;border:1px dashed #dcb3c9;border-radius:10px;padding:1.35rem}
+.jp-cab-empty span{color:#945378;font-size:1.25rem}
+.jp-cab-empty p{margin:.35rem auto;max-width:24rem}
+@media (max-width:700px){.jp-cab-layout{grid-template-columns:1fr}.jp-cab-drawers{grid-template-columns:repeat(2,minmax(0,1fr))}.jp-cab-form-wrap{grid-column:1/-1}}
+@media (max-width:360px){.jp-cab-drawers{grid-template-columns:1fr}.jp-cab-handle{width:1.25rem}}
