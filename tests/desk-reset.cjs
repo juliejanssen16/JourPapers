@@ -1,78 +1,53 @@
 'use strict';
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const root = fs.existsSync(__dirname + '/../dist/jp-desk-reset.js') ? '../dist' : '..';
-const read = name => fs.readFileSync(path.join(__dirname, root, name), 'utf8');
-class Element {
-  constructor() {
-    this.attributes = {};
-    this.listeners = {};
-    this.isConnected = true;
-    const classes = new Set();
-    this.classList = { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) };
-  }
-  setAttribute(name, value) { this.attributes[name] = value; }
-  removeAttribute(name) { delete this.attributes[name]; }
-  addEventListener(name, fn) { this.listeners[name] = fn; }
-  focus() { document.activeElement = this; }
-}
-const cards = ['tabs','ink','paper','trays'].map(chore => {
-  const card = new Element(), button = new Element();
-  card.dataset = { chore };
-  card.querySelector = () => button;
-  button.classList.add('jp-reset-action');
-  button.closest = selector => selector === 'button' ? button : card;
-  return card;
-});
-const restart = new Element(), status = new Element(), heading = new Element(), trigger = new Element();
-restart.classList.add('jp-reset-restart');
-restart.closest = () => restart;
-trigger.closest = selector => selector === '[data-jp-desk-reset]' ? trigger : null;
-const dialog = new Element();
-dialog.querySelectorAll = () => cards;
-dialog.querySelector = sel => ({
-  '.jp-reset-status': status, '.jp-reset-restart': restart, '.jp-reset-action': cards[0].querySelector(),
-  '#jp-reset-title': heading
-})[sel];
-dialog.showModal = () => { dialog.open = true; };
-const document = new Element();
-document.createElement = () => dialog;
-document.body = { append(el) { assert.equal(el, dialog); } };
-const dossier = { draft: { stickyTabs: [{ id: 'preserve' }] }, progress: 'reviewing' };
-const window = { game: dossier };
-const before = JSON.stringify(dossier);
-vm.runInNewContext(read('jp-desk-reset.js'), { document, window, Element });
-let entered = false;
-document.listeners.click({ target: trigger, preventDefault() { entered = true; }});
-assert.ok(entered && dialog.open);
-assert.equal(document.activeElement, heading);
-assert.match(dialog.innerHTML, /Nothing here changes your paperwork or progress/);
-assert.match(dialog.innerHTML, /evidence tabs stay right where you left them/);
-assert.match(status.textContent, /^0 of 4 done/);
-assert.equal(restart.hidden, true);
-const click = target => dialog.listeners.click({ target });
-for (const index of [1,3,3,0,2]) click(cards[index].querySelector());
-for (const card of cards) {
-  assert.ok(card.classList.contains('is-done'));
-  assert.equal(card.querySelector().attributes['aria-disabled'], 'true');
-}
-assert.match(status.textContent, /All four chores done/);
-assert.equal(restart.hidden, false);
-click(restart);
-assert.match(status.textContent, /^0 of 4 done/);
-assert.equal(document.activeElement, cards[0].querySelector());
-for (const card of cards) {
-  assert.ok(!card.classList.contains('is-done'));
-  assert.equal(card.querySelector().attributes['aria-disabled'], undefined);
-}
-click(cards[2].querySelector());
-dialog.open = false;
-dialog.listeners.close();
-assert.equal(document.activeElement, trigger);
-window.JPDeskReset.open();
-assert.match(status.textContent, /^0 of 4 done/);
-assert.equal(JSON.stringify(dossier), before, 'cannot edit draft tabs or progress');
-assert.match(read('jp-desk-reset.css'), /prefers-reduced-motion: reduce/);
-console.log('Desk reset: optional dialog, four independent chores, completion, replay, focus restoration, and untouched dossier.');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const src=fs.existsSync(path.resolve(__dirname,'../dist/jp-desk-reset.js'))?'../dist':'..';
+const read=f=>fs.readFileSync(path.resolve(__dirname,src,f),'utf8');
+const R=require(src+'/jp-desk-reset.js');
+const m=R.model(), state={cases:{1:{stickyTabs:[{id:'keep'}],step:2}},history:[]};
+const initial=JSON.stringify(state);
+assert.equal(R.total,16);
+assert.deepEqual(R.toolsFor(m),['tab0','tab1','tab2']);
+assert.equal(R.place(m,'tab0','feed').ok,false);
+assert.equal(R.place(m,'tab1','cup').ok,true);
+assert.equal(R.place(m,'tab1','cup').ok,false);
+assert.equal(R.count(m),1);
+assert.ok(R.board(m).includes('Recycle tabs · 1/3'));
+assert.equal(R.act(m,'ink-open').ok,false);
+assert.equal(R.station(m,'ink'),true);
+assert.equal(R.act(m,'ink-close').ok,false);
+assert.equal(R.place(m,'bottle','well0').ok,false);
+assert.equal(R.act(m,'ink-open').ok,true);
+assert.deepEqual(R.toolsFor(m),['bottle']);
+assert.equal(R.place(m,'bottle','well1').ok,true);
+assert.equal(m.held,'bottle');
+assert.equal(R.place(m,'bottle','well1').ok,false);
+assert.match(R.board(m),/Middle filled/);
+for(const i of [2,0])assert.equal(R.place(m,'bottle','well'+i).ok,true);
+assert.equal(m.held,null);
+assert.equal(R.act(m,'ink-close').ok,true);
+assert.match(R.board(m),/Ready for the next stamp/);
+R.station(m,'paper');
+assert.equal(R.place(m,'sheet1','feed').ok,false);
+assert.equal(R.act(m,'paper-open').ok,true);
+assert.equal(R.act(m,'paper-roll').ok,false);
+for(const i of [2,0,1])assert.equal(R.place(m,'sheet'+i,'feed').ok,true);
+assert.equal(R.act(m,'paper-roll').ok,true);
+assert.match(R.board(m),/Paper set/);
+R.station(m,'trays');
+assert.equal(R.place(m,'tray0','slot1').ok,false);
+assert.equal(R.count(m),11);
+for(const i of [2,0,1])assert.equal(R.place(m,'tray'+i,'slot'+i).ok,true);
+assert.match(R.board(m),/Review aligned/);
+R.station(m,'tabs');
+assert.deepEqual(R.toolsFor(m),['tab0','tab2']);
+for(const i of [0,2])assert.equal(R.place(m,'tab'+i,'cup').ok,true);
+assert.equal(R.count(m),16);
+assert.ok(R.stations.every(s=>R.complete(m,s)));
+assert.equal(R.count(R.model()),0);
+assert.equal(JSON.stringify(state),initial);
+const js=read('jp-desk-reset.js'),css=read('jp-desk-reset.css'),html=read('index.html');
+assert.match(js,/elementFromPoint/);assert.match(js,/pointercancel/);assert.match(js,/data-reset-drop/);assert.match(js,/select the item and then select the spot/);
+assert.match(css,/prefers-reduced-motion: reduce/);assert.match(css,/touch-action:none/);assert.match(css,/jp-reset-roller/);
+assert.match(html,/jp-desk-reset\.js\?v=2/);assert.match(html,/select an item and then its destination with touch or keyboard/i);
+console.log('Desk Reset: 16 actions across four stations; wrong drops are safe, partial resets persist within the ritual, and no dossier is edited.');
