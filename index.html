@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbecf3"><meta name="description" content="JourPapers: the endless Petalbrook records-office simulator"><title>JourPapers · Records Bureau</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prime.css"><link rel="stylesheet" href="bureau-tools.css"><link rel="stylesheet" href="blush.css"><script defer src="browser-saving.js"></script><script defer src="prime-logic.js"></script><script defer src="bureau-reference.js"></script><script defer src="handbook.js"></script><script defer src="prime.js"></script><script defer src="blush-motion.js"></script><link rel="stylesheet" href="playtime.css"><script defer src="playtime.js"></script><link rel="stylesheet" href="browser-saving.css"></head>
-<body class="prime"><a class="skip" href="#workbench">Skip to casework</a><header class="mast"><div class="mast-in"><a class="brand" href="./" aria-label="JourPapers records bureau"><span class="brand-icon" aria-hidden="true">✿</span><span><strong>JourPapers</strong><small>PETALBROOK RECORDS BUREAU</small></span></a><nav aria-label="Bureau views"><button id="navDesk" aria-current="page">My desk</button><button id="navArchive">Archive <span id="archiveCount">0</span></button><button id="navSettings">Settings</button></nav></div></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fbecf3"><meta name="description" content="JourPapers: the endless Petalbrook records-office simulator"><title>JourPapers · Records Bureau</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="prime.css"><link rel="stylesheet" href="bureau-tools.css"><link rel="stylesheet" href="blush.css"><script defer src="browser-saving.js"></script><script defer src="prime-logic.js"></script><script defer src="bureau-reference.js"></script><script defer src="handbook.js"></script><script defer src="prime.js"></script><script defer src="blush-motion.js"></script><link rel="stylesheet" href="playtime.css"><script defer src="playtime.js"></script><link rel="stylesheet" href="browser-saving.css"><link rel="stylesheet" href="footer.css"><script defer src="footer.js"></script></head>
+<body class="prime"><a class="skip" href="#workbench">Skip to casework</a><header id="jp-top" class="mast"><div class="mast-in"><a class="brand" href="./" aria-label="JourPapers records bureau"><span class="brand-icon" aria-hidden="true">✿</span><span><strong>JourPapers</strong><small>PETALBROOK RECORDS BUREAU</small></span></a><nav aria-label="Bureau views"><button id="navDesk" aria-current="page">My desk</button><button id="navArchive">Archive <span id="archiveCount">0</span></button><button id="navSettings">Settings</button></nav></div></header>
 <main id="prime-main"><section class="prime-banner" aria-label="Records bureau"><div class="bannerCopy"><div class="eyebrow">PETALBROOK CIVIC OFFICE · DESK 01</div><h1>The Records Bureau</h1><p>Sort the tray. Read the file. Leave a paper trail.</p></div><svg class="blush-still" aria-hidden="true" focusable="false" viewBox="0 0 360 172" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><filter id="blushShadow" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-color="#835379" flood-opacity=".15"/></filter><pattern id="blushGingham" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6h12M6 0v12" stroke="#ad78a9" stroke-width="2" stroke-opacity=".24"/></pattern></defs>
 <ellipse cx="189" cy="155" rx="157" ry="12" fill="#c18aa0" opacity=".14"/>
 <g class="art-folder" transform="translate(52 30) rotate(-12 90 60)" filter="url(#blushShadow)"><path d="M5 10h77l12 12h81a7 7 0 0 1 7 7v89a7 7 0 0 1-7 7H5a7 7 0 0 1-7-7V17a7 7 0 0 1 7-7Z" fill="#e1c4e7" stroke="#ad7eae" stroke-width="1.5"/><path d="M0 34h181v83a7 7 0 0 1-7 7H6a6 6 0 0 1-6-6Z" fill="url(#blushGingham)"/><rect x="12" y="46" width="78" height="21" rx="5" fill="#fff3e4" stroke="#c6a9b5"/><path d="M23 54h55m-55 5h40" stroke="#9e7192" stroke-linecap="round"/></g>
@@ -21,7 +21,55 @@
 <section id="workbench" class="workbench" tabindex="-1" aria-label="Case workbench"><div id="workhead" class="panel"></div><div id="screen"></div></section>
 <aside id="ledgerPanel" class="ledger panel" aria-label="Error log"></aside></div>
 <section id="archiveView" hidden tabindex="-1" aria-label="Dispatch archive"></section></main>
-<footer><span><strong>JourPapers</strong> · Petalbrook Civic Office</span><span id="saveMessage">Auto-saved in this browser.</span></footer>
+<footer class="jp-footer" aria-label="JourPapers">
+ <div class="jp-footer-card">
+  <div class="jp-footer-main">
+   <div class="jp-footer-brand">
+    <div class="jp-footer-kicker"><span aria-hidden="true">✿</span> PETALBROOK CIVIC OFFICE</div>
+    <a class="jp-footer-wordmark" href="./">JourPapers</a>
+    <p>A little order, one paper at a time.</p>
+   </div>
+   <div class="jp-footer-quick">
+    <p class="jp-footer-kicker">CLERK’S INDEX</p>
+    <nav aria-label="JourPapers footer links">
+     <a href="./">Records Bureau</a><a href="classic.html">Original desk</a>
+     <button id="jp-footer-disclaimer" type="button">Disclaimer</button><a id="jp-footer-saving" href="#jp-saving-toggle">Browser saving</a>
+    </nav>
+   </div>
+   <div class="jp-footer-stationery" aria-hidden="true">
+    <svg viewBox="0 0 188 104" focusable="false" xmlns="http://www.w3.org/2000/svg" fill="none">
+     <defs>
+      <pattern id="jp-post-gingham" patternUnits="userSpaceOnUse" width="8" height="8"><path d="M0 4h8M4 0v8" stroke="#bc86ac" stroke-width="1.5" opacity=".29"/></pattern>
+      <filter id="jp-post-shadow" x="-35%" y="-40%" width="170%" height="180%"><feDropShadow dx="1" dy="3" stdDeviation="3" flood-color="#965b7e" flood-opacity=".15"/></filter>
+     </defs>
+     <path d="M8 87h167" stroke="#c697b5" opacity=".42"/>
+     <g transform="translate(24 22) rotate(-9 64 34)" filter="url(#jp-post-shadow)">
+      <rect x="0" y="0" width="127" height="64" rx="6" fill="#fff3ef" stroke="#c38daa"/>
+      <rect x="5" y="5" width="117" height="54" rx="3" fill="url(#jp-post-gingham)" fill-opacity=".72"/>
+      <path d="m2 61 46-31m77 31L80 30" stroke="#d3a6bc" stroke-width="1.1"/>
+      <path d="M2 5l54 40a13 13 0 0 0 15 0l54-40" fill="#ffebf2" stroke="#c693b0" stroke-width="1.1"/>
+      <circle cx="64" cy="43" r="13" fill="#dba2c1" stroke="#bd7e9f"/>
+      <circle cx="64" cy="43" r="9" stroke="#f8d6e5" stroke-dasharray="2 2"/>
+      <path d="M64 38v10m-5-5h10m-8.5-3.5 7 7m0-7-7 7" stroke="#fff1f7" stroke-linecap="round"/>
+     </g>
+     <g transform="translate(121 7) rotate(12 25 24)">
+      <circle cx="25" cy="24" r="23" stroke="#a56d90" stroke-dasharray="2 2" stroke-width="1.3"/>
+      <circle cx="25" cy="24" r="19" fill="#f3d9e8" fill-opacity=".76" stroke="#b481a1" stroke-width=".8"/>
+      <path d="M11 22h28m-28 11h28" stroke="#b481a1" stroke-width=".8"/>
+      <text x="25" y="18" text-anchor="middle" fill="#794963" font-size="5" font-weight="700" font-family="system-ui, sans-serif">PETALBROOK</text>
+      <text x="25" y="30" text-anchor="middle" fill="#794963" font-size="7" font-weight="700" font-family="Georgia, serif">FILED</text>
+     </g>
+    </svg>
+   </div>
+  </div>
+  <div class="jp-footer-base">
+   <span class="jp-footer-signoff"><span aria-hidden="true">♡</span> Filed with care.</span>
+   <p class="jp-footer-save" id="saveMessage">Checking browser saving…</p>
+   <a class="jp-footer-top" href="#jp-top">Back to top <span aria-hidden="true">↑</span></a>
+  </div>
+ </div>
+</footer>
+
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div class="sr" id="live" role="status" aria-live="polite"></div><dialog id="jp-disclaimer" aria-labelledby="jp-disclaimer-title"><h2 id="jp-disclaimer-title">About JourPapers</h2><p>JourPapers is a fictional game. The people, offices, documents and addresses are made up. The paperwork isn't official or legal advice, and the in-game scanner never sends anything outside the game.</p><p>Please use invented names, details and signatures. If you turn on browser saving, your progress and playtime stay in this browser on this web address.</p><p>The clock counts while the game is in the foreground and pauses after five minutes without any activity. If saving is on, it saves automatically, including when you leave the tab.</p><form method="dialog"><button class="primary">Back to the game</button></form></dialog>
 <dialog id="jp-saving-dialog" aria-labelledby="jp-saving-title" aria-describedby="jp-saving-copy">
 <h2 id="jp-saving-title">Cookies &amp; browser saving</h2>

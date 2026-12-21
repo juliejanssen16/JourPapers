@@ -1,0 +1,63 @@
+/* A stationery-style footer for both JourPapers desks. */
+.jp-footer{
+ display:block;width:100%;margin-inline:auto;padding-top:clamp(1.05rem,3vw,2.1rem);padding-bottom:1.55rem;
+ color:#5f3b51;max-width:1550px
+}
+.jp-footer-card{
+ position:relative;overflow:hidden;border:1px solid #e6bfd5;border-radius:20px;
+ background:radial-gradient(ellipse at 87% 2%,#efcfe6 0%,transparent 50%),linear-gradient(112deg,#fff3f9,#fae2ef);
+ box-shadow:0 6px 21px #8f406c15,inset 0 0 0 4px #fff3fa94
+}
+.jp-footer-card:before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background-image:radial-gradient(#9b537d35 .65px,transparent .65px);
+ background-size:8px 8px;mask-image:linear-gradient(90deg,transparent 30%,#000)
+}
+.jp-footer-main,.jp-footer-base{position:relative;padding-inline:clamp(.85rem,2.5vw,1.8rem)}
+.jp-footer-main{
+ display:grid;grid-template-columns:1.2fr 1fr minmax(110px,.58fr);
+ align-items:center;gap:clamp(.55rem,2vw,1.45rem);padding-block:clamp(.9rem,2.35vw,1.55rem)
+}
+.jp-footer-kicker{
+ margin:0;color:#7a4963;font-size:.68rem;font-weight:840;letter-spacing:.135em;
+ white-space:normal
+}
+.jp-footer-kicker>span{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:.17rem;border-radius:6px;background:#f3d1e4;color:#88486d;letter-spacing:0;font-size:.86rem}
+.jp-footer-wordmark{
+ display:inline-block;color:#552c44;font:700 clamp(1.85rem,4.2vw,3rem)/.99 Georgia,serif;
+ letter-spacing:-.05em;text-decoration:none;margin:.31rem 0 .23rem
+}
+.jp-footer-brand>p{margin:.12rem 0 0;font-size:.9rem}
+.jp-footer-quick{padding-left:clamp(.58rem,1.4vw,1.1rem);border-left:1px solid #e5bdd1}
+.jp-footer-quick nav{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:.15rem .8rem;justify-content:start;margin-top:.38rem}
+.jp-footer-quick nav>a,.jp-footer-quick nav>button,.jp-footer-top{
+ margin:0;border:0;background:none;color:#783853;font:650 .86rem/1.35 system-ui,sans-serif;
+ text-align:left;text-decoration:underline;text-decoration-color:#c18eaa;text-underline-offset:.2em;
+ border-radius:4px;padding:.13rem 0;white-space:normal
+}
+.jp-footer-quick nav>a:hover,.jp-footer-quick nav>button:hover,.jp-footer-top:hover{color:#5d2140;background:none;text-decoration-color:currentColor}
+.jp-footer-stationery{justify-self:end;width:min(100%,10.3rem);aspect-ratio:188/104}
+.jp-footer-stationery svg{display:block;width:100%;height:auto}
+.jp-footer-base{
+ display:grid;grid-template-columns:1fr minmax(0,2fr) auto;align-items:center;gap:.45rem 1rem;
+ padding-block:.54rem .63rem;border-top:1px dashed #dbaec7;background:#fff2f8aa;
+}
+.jp-footer-signoff{font-size:.82rem;font-weight:700;color:#70445b}
+.jp-footer-signoff>span{color:#9e4b79;font-size:.94rem}
+.jp-footer-save{margin:0;text-align:center;color:#68445b;font-size:.81rem;overflow-wrap:anywhere}
+.jp-footer-top{white-space:nowrap;justify-self:end}
+.jp-footer-top>span{margin-left:.14rem}
+.contrast .jp-footer-card,.contrast .jp-footer-base{border-color:#b18a9e}
+.contrast .jp-footer-save,.contrast .jp-footer-kicker{color:#553346}
+@media(max-width:720px){
+ .jp-footer-main{grid-template-columns:1.08fr 1fr}
+ .jp-footer-stationery{display:none}
+}
+@media(max-width:500px){
+ .jp-footer-main{grid-template-columns:1fr;gap:.68rem}
+ .jp-footer-quick{border-left:0;border-top:1px solid #e5bdd1;padding:.6rem 0 0}
+ .jp-footer-quick nav{column-gap:1rem}
+ .jp-footer-base{grid-template-columns:minmax(0,1fr) auto}
+ .jp-footer-save{grid-row:2;grid-column:1/-1;text-align:left}
+}
+@media print{.jp-footer{display:none!important}}

@@ -6,7 +6,7 @@ let state=read(), doc='form', view='desk', archiveFilter='all', feedbackKey='', 
 const stampName=s=>s==='approve'?'Approve':'Return';
 const current=()=>JP.makeCase(state.shift,Math.min(state.index,5));
 const draft=c=>state.drafts[c.key]??(state.drafts[c.key]={marks:[],stamp:'',note:''});
-function save(write=true){const footer=$('footer span:last-child');if(!window.JPPrivacy?.allowed()){footer.textContent='Saving off. New progress stays in this tab.';return}if(!write){footer.textContent='Browser saving on.';return}try{localStorage.setItem(saveKey,JSON.stringify(state));canSave=true;footer.textContent='Progress autosaves in this browser.'}catch{canSave=false;$('footer span:last-child').textContent='Browser storage is unavailable. Progress lasts until this tab closes.'}}
+function save(write=true){const footer=$('#classicSaveMessage');if(!window.JPPrivacy?.allowed()){footer.textContent='Saving off. New progress stays in this tab.';return}if(!write){footer.textContent='Browser saving on.';return}try{localStorage.setItem(saveKey,JSON.stringify(state));canSave=true;footer.textContent='Progress autosaves in this browser.'}catch{canSave=false;$('#classicSaveMessage').textContent='Browser storage is unavailable. Progress lasts until this tab closes.'}}
 function announce(t){$('#announcement').textContent=t}
 function prefs(){for(const [k,cls] of [['focus','focus-mode'],['contrast','contrast'],['large','large-text']])document.body.classList.toggle(cls,state.prefs[k])}
 function sound(){
