@@ -7,6 +7,7 @@
  const positive=n=>Number.isSafeInteger(n)&&n>0;
  const known=['parks','post','library','market'];
  const catLabel={parks:'Parks & Gardens',post:'Post & Parcels',library:'Library & Records',market:'Markets & Events'};
+ const department=r=>r?.psychology&&typeof r.categoryName==='string'&&r.categoryName.trim()?r.categoryName:catLabel[r.category];
  const requesters=[
   {name:'Ren Mercer',desk:'Register Reconciliation',mailbox:'AR-041',purpose:'Check whether the file version cited in our register is the right one.',copies:'Controlled desk copy'},
   {name:'Nia Brook',desk:'Handover Review',mailbox:'AR-063',purpose:'Reconstruct the moment custody changed hands without removing the original.',copies:'Reference copy only'},
@@ -77,7 +78,7 @@
  function expected(g,req,r){
   const d=destination(req);
   return {request:ref(req.seq),requester:d.name,receivingDesk:d.desk,mailbox:d.mailbox,root:source(g,r),record:r.id,version:variant(g,r),
-   department:catLabel[r.category],applicant:r.nm,receipt:r.receipt,scan:r.scan.id,pages:String(r.scan.pages),outcome:disposition(r),copyRule:d.copies,custody:'retain'};
+   department:department(r),applicant:r.nm,receipt:r.receipt,scan:r.scan.id,pages:String(r.scan.pages),outcome:disposition(r),copyRule:d.copies,custody:'retain'};
  }
  function verify(g){
   const req=state(g).active;if(!usable(req))return {ok:false,notice:'Request a retrieval note first.'};
@@ -113,6 +114,7 @@
   const v=req.values??{};
   return '<form class="jp-ar-form" id="jp-ar-slip" data-ar-form novalidate><h4>Retrieval and return slip</h4><p>Copy the jacket and record identifiers by hand. Your two notes stay with the internal retrieval ledger. Use only in-game details.</p>'+
     specs.map(([group,items])=>'<fieldset><legend>'+group+'</legend><div class="jp-ar-fields">'+items.map(([k,label,hint,kind])=>{
+     if(r.psychology&&k==='applicant'){label='Client on file';hint='Copy the fictional client name printed on the filed version.';}
      const id='jp-ar-'+k,help=id+'-help',attr=' id="'+id+'" data-ar-field="'+k+'" aria-describedby="'+help+'"';
      const item=kind==='long'?'<textarea'+attr+' maxlength="350" rows="3">'+esc(v[k])+'</textarea>':
       kind==='select'?'<select'+attr+'>'+[['','Choose original handling'],['retain','Original remains in storage; route a copy'],['send','Route the paper original']].map(([value,label])=>'<option value="'+value+'"'+(v[k]===value?' selected':'')+'>'+label+'</option>').join('')+'</select>':
@@ -140,8 +142,8 @@
   const d=destination(req),ver=variant(g,target);
   const note='<article class="jp-ar-note" id="jp-ar-note" tabindex="-1"><div class="eyebrow">INCOMING RETRIEVAL NOTE · '+ref(req.seq)+'</div><h4>'+d.desk+'</h4><p>'+d.purpose+'</p>'+
    '<dl><div><dt>Requested by</dt><dd>'+d.name+'</dd></div><div><dt>Route to</dt><dd>'+d.desk+' · '+d.mailbox+'</dd></div><div><dt>Copy authorisation</dt><dd>'+d.copies+'</dd></div><div><dt>Source location</dt><dd>'+esc(req.via)+'</dd></div></dl>'+
-   '<div class="jp-ar-clues"><strong>Find this version:</strong><ol><li>The applicant is <strong>'+esc(target.nm)+'</strong> and the working title is <strong>'+esc(target.event)+'</strong>.</li>'+
-   '<li>Look in <strong>'+esc(catLabel[target.category])+'</strong>. The clerk needs '+(ver==='1'?'the original submission':'returned revision '+esc(ver))+' with the disposition <strong>'+esc(disposition(target))+'</strong>.</li>'+
+   '<div class="jp-ar-clues"><strong>Find this version:</strong><ol><li>The '+(target.psychology?'client':'applicant')+' is <strong>'+esc(target.nm)+'</strong> and the working title is <strong>'+esc(target.event)+'</strong>.</li>'+
+   '<li>Look in <strong>'+esc(department(target))+'</strong>. The clerk needs '+(ver==='1'?'the original submission':'returned revision '+esc(ver))+' with the disposition <strong>'+esc(disposition(target))+'</strong>.</li>'+
    '<li>Match the dispatch time <strong>'+esc(clock(target.sentAt))+'</strong> in the archive. A matching title alone does not identify a version.</li></ol></div><p class="quiet">Use the Dispatch archive search below; open an archive entry to use “Select this version for retrieval.” Retain the original in storage.</p><div class="jp-ar-actions">'+action('search','Find in dispatch records')+'</div></article>';
   const selected=r?'<div class="jp-ar-selection"><strong>On retrieval mat: '+esc(r.id)+'</strong><span>'+esc(r.event)+' · '+esc(r.receipt)+'</span>'+action('source','Open selected archived copy','secondary',r.n)+'</div>'+slips(g,req,r):'<p class="quiet jp-ar-awaiting">No version on the mat yet. Search for the client or title, open a result, and select its version.</p>';
   return head+note+selected+status+tail;

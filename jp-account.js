@@ -123,7 +123,8 @@
     const x=await getClient();const previous=await readCloud();
     if(previous){status('A cloud save already exists. Resume it instead of replacing it.');return;}
     if(!user)return;
-    const source=importing?readGuest?.():(window.JPCaseNames?.start(window.JPShift?.fresh(window.JPrime.defaults())??window.JPrime.defaults(),true)??(window.JPShift?.fresh(window.JPrime.defaults())??window.JPrime.defaults()));
+    let source=importing?readGuest?.():(window.JPCaseNames?.start(window.JPShift?.fresh(window.JPrime.defaults())??window.JPrime.defaults(),true)??(window.JPShift?.fresh(window.JPrime.defaults())??window.JPrime.defaults()));
+    if(!importing&&window.JPPsychology)source=window.JPPsychology.start(source,true);
     const clockSource=importing?window.JPPlayClock?.guestIntervals?.()??[]:[];
     const payload=core.readySnapshot(source,clockSource);
     const {data,error}=await x.from(table).insert({payload}).select('version,payload').single();

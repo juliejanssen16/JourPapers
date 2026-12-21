@@ -12,6 +12,13 @@
  ];
  const guideNames=['Aster','Hart','Reed','Wren'];
  const drawer=id=>drawers.find(d=>d.id===id);
+ const psychologyDrawers={
+  parks:['Appointments','Shared schedules and group bookings'],
+  post:['Referral Intake','Referral handoffs and records transfer'],
+  library:['Consent & Records','Consent records and referral handover'],
+  market:['Group Programs','Group bookings and appointment scheduling']
+ };
+ const drawerName=(d,clinical)=>clinical?(psychologyDrawers[d.id]?.[0]??d.label):d.label;
  const quote=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
  const idOk=n=>Number.isSafeInteger(n)&&n>0;
  const norm=s=>String(s??'').trim().replace(/\s+/gu,' ').toUpperCase();
@@ -41,7 +48,8 @@
  function crossFor(f){
   const d=drawer(f?.category);
   if(!d||!idOk(f.n)||f.n%3!==0)return null;
-  return {drawer:drawer(d.cross),reason:d.reason};
+  const destination=drawer(d.cross);
+  return {drawer:destination,reason:f.psychology?(psychologyDrawers[d.id]?.[1]??d.reason):d.reason};
  }
  const collator=new Intl.Collator('en',{sensitivity:'base',numeric:true});
  function entry(f,kind='folder'){
@@ -78,7 +86,7 @@
   s.filed.push(f.n);s.last=f.n;s.pending=s.pending.filter(n=>n!==f.n);s.active=s.pending[0]??null;
   s.draft={n:s.active,drawer:'',slot:0,cross:'',pointer:''};
   game.physicalFiling=s;
-  return {ok:true,message:'Original filed in '+target.label+(cross?' with a slip in '+cross.drawer.label:'')+'.'};
+  return {ok:true,message:'Original filed in '+drawerName(target,f.psychology)+(cross?' with a slip in '+drawerName(cross.drawer,f.psychology):'')+'.'};
  }
  function undo(game){
   const s=state(game);
@@ -91,12 +99,13 @@
  }
  function render(game){
   const h=history(game),s=state(game,h),f=h.get(s.active);
-  const card=(item)=>'<li class="jp-file-shelf-card" data-file-kind="'+item.kind+'"><strong>'+quote(label(item))+'</strong><span>'+quote(item.kind==='guide'?'Index divider':item.kind==='cross'?'See '+drawer(item.record.category).label+' · '+item.id:item.id)+'</span></li>';
+  const card=(item)=>'<li class="jp-file-shelf-card" data-file-kind="'+item.kind+'"><strong>'+quote(label(item))+'</strong><span>'+quote(item.kind==='guide'?'Index divider':item.kind==='cross'?'See '+drawerName(drawer(item.record.category),item.record.psychology)+' · '+item.id:item.id)+'</span></li>';
   const stacks=drawers.map(d=>{
+   const title=drawerName(d,Number.isSafeInteger(game.psychFrom));
    const materials=shelf(h,s,d.id).filter(e=>e.kind!=='guide');
    const count=materials.length;
-   return '<details class="jp-file-drawer-preview"><summary><span aria-hidden="true">'+d.icon+'</span> '+quote(d.label)+' <small>'+count+' '+(count===1?'entry':'entries')+'</small></summary>'+
-    (count?'<ol class="jp-file-shelf" aria-label="'+quote(d.label)+' alphabetic index">'+materials.map(card).join('')+'</ol>':'<p class="quiet">Only the guide tabs are in this drawer so far.</p>')+'</details>';
+   return '<details class="jp-file-drawer-preview"><summary><span aria-hidden="true">'+d.icon+'</span> '+quote(title)+' <small>'+count+' '+(count===1?'entry':'entries')+'</small></summary>'+
+    (count?'<ol class="jp-file-shelf" aria-label="'+quote(title)+' alphabetic index">'+materials.map(card).join('')+'</ol>':'<p class="quiet">Only the guide tabs are in this drawer so far.</p>')+'</details>';
   }).join('');
   const head='<section id="physicalFiling" class="jp-physical-filing panel" aria-labelledby="jp-physical-filing-title"><header class="jp-file-mast"><div><div class="eyebrow">RECORDS STORAGE · PAPER ORIGINALS</div><h2 tabindex="-1" id="jp-physical-filing-title">File the originals</h2><p>After dispatch, slide the paper original into its department drawer. Your dispatched copies stay below.</p></div><span class="pill">'+s.pending.length+' to file</span></header>';
   const status='<p id="jp-file-status" class="jp-file-status" role="status" tabindex="-1"></p>';
@@ -109,13 +118,13 @@
     '<label for="jp-file-slot">Shelf position</label><select data-physical-field="slot" id="jp-file-slot">'+options(slots,slot)+'</select>'+
     '<ul class="jp-file-shelf" aria-label="Placement preview">'+(slot>0?card(stack[slot-1]):'')+'<li class="jp-file-shelf-card jp-file-this"><strong>'+quote(key)+'</strong><span>Original in your hand · '+quote(f.id)+'</span></li>'+(slot<stack.length?card(stack[slot]):'')+'</ul>'+
     '<div class="jp-file-actions"><button type="button" class="secondary" data-physical-action="earlier"'+(!slot?' disabled':'')+'>Move earlier</button><button type="button" class="secondary" data-physical-action="later"'+(slot===stack.length?' disabled':'')+'>Move later</button></div></div>':'';
-  const slip=cross?'<fieldset class="jp-file-slip"><legend>Write a cross-reference slip</legend><p>'+quote(cross.reason)+' also require a locator in <strong>'+quote(cross.drawer.label)+'</strong>. Leave the original in its own department; the slip tells the other drawer where to find it.</p><div class="jp-file-slip-fields">'+
-   '<label>Secondary drawer <select data-physical-field="cross" id="jp-file-cross">'+options([['','Choose a drawer'],...drawers.map(r=>[r.id,r.label])],d.cross)+'</select></label>'+
+  const slip=cross?'<fieldset class="jp-file-slip"><legend>Write a cross-reference slip</legend><p>'+quote(cross.reason)+' also require a locator in <strong>'+quote(drawerName(cross.drawer,f.psychology))+'</strong>. Leave the original in its own department; the slip tells the other drawer where to find it.</p><div class="jp-file-slip-fields">'+
+   '<label>Secondary drawer <select data-physical-field="cross" id="jp-file-cross">'+options([['','Choose a drawer'],...drawers.map(r=>[r.id,drawerName(r,f.psychology)])],d.cross)+'</select></label>'+
    '<label>Original dossier number <input data-physical-field="pointer" id="jp-file-pointer" value="'+quote(d.pointer)+'" maxlength="40" type="text" autocomplete="off" spellcheck="false"></label></div></fieldset>':
    '<p class="quiet jp-file-no-slip">One home drawer is enough for this original; no secondary slip is needed.</p>';
   return head+'<div class="jp-file-mat"><label for="jp-file-pending">Original from the pending tray</label><select id="jp-file-pending" data-physical-field="active">'+options(s.pending.map(n=>[n,(h.get(n).id??n)+' · '+h.get(n).event]),s.active)+'</select>'+
-   '<article class="jp-file-original"><div class="eyebrow">COVER TAB · '+quote(f.id)+'</div><h3>'+quote(key)+'</h3><p>'+quote(f.event)+' · <strong>'+quote(source.label)+'</strong></p></article>'+
-   '<form data-physical-file><label for="jp-file-drawer">Home drawer</label><select id="jp-file-drawer" data-physical-field="drawer">'+options([['','Choose a department drawer'],...drawers.map(r=>[r.id,r.label])],d.drawer)+'</select>'+
+   '<article class="jp-file-original"><div class="eyebrow">COVER TAB · '+quote(f.id)+'</div><h3>'+quote(key)+'</h3><p>'+quote(f.event)+' · <strong>'+quote(drawerName(source,f.psychology))+'</strong></p></article>'+
+   '<form data-physical-file><label for="jp-file-drawer">Home drawer</label><select id="jp-file-drawer" data-physical-field="drawer">'+options([['','Choose a department drawer'],...drawers.map(r=>[r.id,drawerName(r,f.psychology)])],d.drawer)+'</select>'+
    preview+slip+status+'<div class="jp-file-actions"><button type="submit" class="primary">File original</button>'+undoButton+'</div></form></div><div class="jp-file-drawer-cards">'+stacks+'</div></section>';
  }
  function handle(event,ctx){

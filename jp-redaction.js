@@ -20,6 +20,16 @@
   library:['Library & Records','Juniper Reading Room','Local exhibition loan notice','4 Press Lane','Library Public Counter','Special Collections'],
   post:['Post & Parcels','Orchard Collection Room','Neighborhood pickup notice','12 Parcel Lane','Parcels Public Counter','Local Collections']
  };
+ const clinicalKinds={
+  market:['Group Programs','Petalbrook Learning Suite','Group program information notice','2 Ribbon Square','Group Programs Desk','Program Administration'],
+  parks:['Appointments','Rose Room Psychology Reception','First appointment booking notice','8 Petalbrook Walk','Appointments Desk','Intake Administration'],
+  library:['Consent & Records','Juniper Records Office','Consent and records access notice','4 Press Lane','Consent & Records Desk','Records Administration'],
+  post:['Referral Intake','Orchard Referral Hub','Referral and scheduling notice','12 Parcel Lane','Referral Intake Desk','Referral Administration']
+ };
+ const clinicalThemes=[
+  ['Spring','Afternoon','East','Appointment Information Session'],['Summer','Morning','West','Referral Information Session'],
+  ['Autumn','Evening','South','Peer Support Program Briefing'],['Winter','Midday','North','Group Registration Session']
+ ];
  const themes=[['Spring','Afternoon','East','Workshop'],['Summer','Morning','West','Open Day'],['Autumn','Evening','South','Community Session'],['Winter','Midday','North','Demonstration']];
  const people=['Asha Noor','Dara Kwan','Edda Novak','Leonie Bos','Mira Anand','Romy Diallo','Tariq Evans','Valeria Soto','Inez Adeyemi','Maia Tran','Imani Park','Zahra Malik'];
  const lang=['Public entrance with level pavement','Public entrance with automatic doors','Public entrance with a portable ramp','Public entrance with a lift to the main room'];
@@ -28,10 +38,11 @@
   if(!record||!/^JPX-[0-9]{5,}(?:-R[23])?$/.test(record.id)||!Object.hasOwn(kinds,record.category))return null;
   return {id:record.id,category:record.category};
  }
- function make(n,origin){
+ function make(n,origin,version=2){
+  const clinical=version===2;
   const validOrigin=originFor(origin), kind=validOrigin?.category||Object.keys(kinds)[(n-1)%4];
-  const [office,venue,service,address,counter,unit]=kinds[kind];
-  const set=themes[Math.floor((n-1)/4)%4], [season,time,wing,program]=set;
+  const [office,venue,service,address,counter,unit]= (clinical?clinicalKinds:kinds)[kind];
+  const set=(clinical?clinicalThemes:themes)[Math.floor((n-1)/4)%4], [season,time,wing,program]=set;
   const person=people[(7*n)%people.length], deputy=people[(5*n+1)%people.length], signatory=people[(11*n+3)%people.length];
   const num=digits(n), caseId=validOrigin?.id||'JP-TRAIN-'+num;
   const code='RDX-'+num, gate='STAFF-'+String((137*n+327)%10000).padStart(4,'0'), cost=14+n%33;
@@ -42,24 +53,24 @@
    {name:'Cover sheet & published notice',hint:'Identify the public purpose of this extract. The notice itself has already been approved for display at the public counter.',rows:[
     row('packet','Dossier reference',caseId),row('office','Issuing office',office),row('service','Notice type',service),row('event','Public event title',event),
     row('date','Published date',date),row('signatory',listedOfficer?'Designated signing officer (name printed in public notice)':'Internal checker (name omitted from published notice)',signatory,listedOfficer?'':'I2'),
-    row('signature','Original wet-ink signature transcription',person+' / '+form+' / clerk mark','I2'),row('status','Public status','Approved to proceed with published conditions')
+    row('signature','Original wet-ink signature transcription',person+' / '+form+' / clerk mark','I2'),row('status','Public status',clinical?'Public scheduling information only; no individual records released':'Approved to proceed with published conditions')
    ]},
    {name:'Contacts & premises',hint:'Compare the contact’s role and purpose. An official office contact above a private entry does not make both public.',rows:[
     row('venue','Public venue',venue),row('address','Address of public entrance',address),row('counter','Official inquiry channel',counter+' · '+alias),
-    row('privateName','Applicant named only on internal attachment',person,'I2'),row('home','Applicant home address (not the event site)',String(16+n%42)+' Paperleaf Close · private flat '+form,'C1'),
-    row('mobile',openLine?'Extra callback line (published public counter rota)':'Applicant personal callback line',openLine?'COUNTER-'+kind.toUpperCase()+'-02':'PB-555-'+num,openLine?'':'C1'),
+    row('privateName',(clinical?'Client name on private scheduling sheet':'Applicant named only on internal attachment'),person,'I2'),row('home',(clinical?'Client home address (not the clinic site)':'Applicant home address (not the event site)'),String(16+n%42)+' Paperleaf Close · private flat '+form,'C1'),
+    row('mobile',openLine?'Extra callback line (published public counter rota)':(clinical?'Client personal callback line':'Applicant personal callback line'),openLine?'COUNTER-'+kind.toUpperCase()+'-02':'PB-555-'+num,openLine?'':'C1'),
     row('directions',publicDirections?'Public visitor directions':'Internal contractor route (not public visitor entrance)',publicDirections?'Use the '+wing.toLowerCase()+' entrance during staffed hours.':'Use loading staff tunnel at checkpoint '+form+' only.',publicDirections?'':'A3')
    ]},
    {name:'Staffing, access & inclusion',hint:'A public accessibility feature describes the premises. A personal accommodation describes a specific person. Apply different rules.',rows:[
-    row('count','Published number of volunteers',3+n%14),row('schedule','Published session slot',time+' · '+wing+' wing'),
-    row('roster','Volunteer names (not published)',person+'; '+deputy+' · assignment '+form,'I2'),
+    row('count',clinical?'Published group places':'Published number of volunteers',3+n%14),row('schedule','Published session slot',time+' · '+wing+' wing'),
+    row('roster',clinical?'Group registration names (not published)':'Volunteer names (not published)',person+'; '+deputy+(clinical?' · internal registration ':' · assignment ')+form,'I2'),
     row('gate','Staff-only access credential',gate,'A3'),row('locked','Restricted originals locker','Internal '+wing.toLowerCase()+' cabinet · '+form+' · not a pickup point','A3'),
-    row('access','Public accessibility feature',lang[(n-1)%lang.length]),row('personal','Private accessibility arrangement assigned to a named volunteer',deputy+' · private quiet check-in '+form,'H4')
+    row('access','Public accessibility feature',lang[(n-1)%lang.length]),row('personal',(clinical?'Private appointment accommodation for a named client':'Private accessibility arrangement assigned to a named volunteer'),deputy+' · private quiet check-in '+form,'H4')
    ]},
    {name:'Fees, settlement & disposition',hint:'The public price is not the same as the applicant’s private payment information. Leave published totals and lifecycle information readable.',rows:[
     row('fee','Published fee',cost+' petals'),row('aggregate','Public allocation total',(90+n%39)+' petals'),row('ref','Private payer account reference','PAYER-'+num+' / '+person,'F5'),
-    row('bank','Private reimbursement destination','PETAL LEDGER PRIVATE '+form+' / '+num,'F5'),row('retention','Public access terms','Inspection at '+counter+' during staffed hours'),
-    row('review','Next public review','Reviewed by '+unit+' after the published session')
+    row('bank','Private reimbursement destination','PETAL LEDGER PRIVATE '+form+' / '+num,'F5'),row('retention','Public access terms',(clinical?'Public leaflet available at ':'Inspection at ')+counter+' during staffed hours'),
+    row('review','Next public review','Reviewed by '+unit+(clinical?' after the next scheduling cycle':' after the published session'))
    ]}
   ];
   return {code,caseId,event,office,n,sheets,origin:validOrigin};
@@ -67,7 +78,7 @@
  const fields=c=>c.sheets.flatMap(s=>s.rows.map(r=>({...r,sheet:s.name})));
  const defaultState=()=>({next:1,active:null,history:[]});
  const stateOf=game=>game.redactionDesk??defaultState();
- const savedDraft=(game,record)=>{const s=game.redactionDesk??(game.redactionDesk=defaultState());if(s.active)return false;const n=okNum(s.next)?s.next:1;s.next=n+1;s.active={n,origin:originFor(record),page:0,marks:{},reviewed:false};return true};
+ const savedDraft=(game,record)=>{const s=game.redactionDesk??(game.redactionDesk=defaultState());if(s.active)return false;const n=okNum(s.next)?s.next:1;s.next=n+1;s.active={n,origin:originFor(record),version:2,page:0,marks:{},reviewed:false};return true};
  const issueText={
   exposed:'A restricted line is still visible.',
   over:'This line belongs in the public extract. Remove its blackout.',
@@ -92,10 +103,10 @@
  }
  function finish(game){
   const s=stateOf(game),d=s.active;if(!d)return null;
-  const c=make(d.n,d.origin),parts=publicCopy(c,d.marks);
+  const c=make(d.n,d.origin,d.version??1),parts=publicCopy(c,d.marks);
   if(!parts)return null;
   const reasons=Object.fromEntries(fields(c).filter(r=>r.rule).map(r=>[r.id,{rule:r.rule,note:String(d.marks[r.id].note).trim().slice(0,cap)}]));
-  const issued={n:d.n,origin:c.origin,reasons};s.history=[issued,...s.history].slice(0,limit);s.active=null;
+  const issued={n:d.n,origin:c.origin,version:d.version??1,reasons};s.history=[issued,...s.history].slice(0,limit);s.active=null;
   return issued;
  }
  function filedCopy(c){
@@ -114,11 +125,11 @@
  }
  function render(game){
   const s=stateOf(game),d=s.active, records=readyRecords(game).filter(originFor).reverse().slice(0,40);
-  const heading='<section class="jp-rdx panel" aria-labelledby="jp-rdx-title"><header class="jp-rdx-head"><div class="eyebrow">PETALBROOK DISCLOSURE COUNTER</div><h2 id="jp-rdx-title" tabindex="-1">Redaction Desk</h2><p>Prepare a copy for a fictional public counter. Your working originals stay unchanged. No uploads, no outgoing mail, and no timer.</p></header>';
-  const list=s.history.length?'<details class="jp-rdx-history" id="jp-rdx-history"><summary>Previously issued copies ('+s.history.length+')</summary><p>Find your latest '+limit+' simulated releases here. Issued copies do not contain the source values behind their masks.</p><ol>'+s.history.map(rec=>{const c=make(rec.n,rec.origin);return '<li><span><strong>'+esc(c.code)+'</strong> · '+esc(c.caseId)+'<br>'+esc(c.office)+' · '+esc(c.event)+'</span>'+'<span class="jp-rdx-history-actions">'+button('open','Read public copy','text-btn','data-jp-rdx-n="'+c.n+'" aria-label="Read public copy '+esc(c.code)+'"')+(rec.reasons?button('log','Read internal reason log','text-btn','data-jp-rdx-n="'+c.n+'" aria-label="Read internal reason log '+esc(c.code)+'"'):'')+'</span></li>'}).join('')+'</ol></details>':'';
-  if(!d)return heading+'<div class="jp-rdx-empty"><div><div class="eyebrow">DISCLOSURE REQUEST TRAY</div><h3>Choose a fictional dossier extract</h3><p>Practice copies are always available. Or create a new fictional training extract based on the category and reference of a final dispatch. This never republishes your actual notes or signatures.</p>'+button('new','Open next practice request','primary')+'</div>'+
-   (records.length?'<div class="jp-rdx-record"><label for="jp-rdx-record">Use a final dispatch as the reference</label><select id="jp-rdx-record">'+records.map(r=>'<option value="'+r.n+'">'+esc(r.id)+' · '+esc(kinds[r.category][0])+'</option>').join('')+'</select>'+button('from','Prepare dispatch extract')+'</div>':'<p class="quiet">An archive-based extract becomes available after a dossier’s final dispatch.</p>')+'</div>'+policyPanel()+list+'</section>';
-  const c=make(d.n,d.origin), pageNum=Math.min(Math.max(0,Number(d.page)||0),c.sheets.length-1), sheet=c.sheets[pageNum];
+  const heading='<section class="jp-rdx panel" aria-labelledby="jp-rdx-title"><header class="jp-rdx-head"><div class="eyebrow">PETALBROOK PSYCHOLOGY OFFICE · DISCLOSURE</div><h2 id="jp-rdx-title" tabindex="-1">Redaction Desk</h2><p>Prepare a public information copy from fictional psychology office paperwork. Your working originals stay unchanged. No uploads, no outgoing mail, and no timer.</p></header>';
+  const list=s.history.length?'<details class="jp-rdx-history" id="jp-rdx-history"><summary>Previously issued copies ('+s.history.length+')</summary><p>Find your latest '+limit+' simulated releases here. Issued copies do not contain the source values behind their masks.</p><ol>'+s.history.map(rec=>{const c=make(rec.n,rec.origin,rec.version??1);return '<li><span><strong>'+esc(c.code)+'</strong> · '+esc(c.caseId)+'<br>'+esc(c.office)+' · '+esc(c.event)+'</span>'+'<span class="jp-rdx-history-actions">'+button('open','Read public copy','text-btn','data-jp-rdx-n="'+c.n+'" aria-label="Read public copy '+esc(c.code)+'"')+(rec.reasons?button('log','Read internal reason log','text-btn','data-jp-rdx-n="'+c.n+'" aria-label="Read internal reason log '+esc(c.code)+'"'):'')+'</span></li>'}).join('')+'</ol></details>':'';
+  if(!d)return heading+'<div class="jp-rdx-empty"><div><div class="eyebrow">DISCLOSURE REQUEST TRAY</div><h3>Choose a fictional psychology office extract</h3><p>Practice copies are always available. Or create a new fictional training extract based on the category and reference of a final dispatch. This never republishes your actual notes or signatures.</p>'+button('new','Open next practice request','primary')+'</div>'+
+   (records.length?'<div class="jp-rdx-record"><label for="jp-rdx-record">Use a final dispatch as the reference</label><select id="jp-rdx-record">'+records.map(r=>'<option value="'+r.n+'">'+esc(r.id)+' · '+esc((r.psychology===true?clinicalKinds:kinds)[r.category][0])+'</option>').join('')+'</select>'+button('from','Prepare dispatch extract')+'</div>':'<p class="quiet">An archive-based extract becomes available after a dossier’s final dispatch.</p>')+'</div>'+policyPanel()+list+'</section>';
+  const c=make(d.n,d.origin,d.version??1), pageNum=Math.min(Math.max(0,Number(d.page)||0),c.sheets.length-1), sheet=c.sheets[pageNum];
   const auditResult=d.reviewed?audit(c,d.marks):null;
   const nav='<nav class="jp-rdx-tabs" aria-label="Redaction sheets">'+c.sheets.map((p,i)=>button('page',String(i+1).padStart(2,'0')+' · '+esc(p.name),'tiny','data-jp-rdx-n="'+i+'"'+(i===pageNum?' aria-current="page"':''))).join('')+'</nav>';
   const rows=sheet.rows.map(r=>{
@@ -172,7 +183,7 @@
   }
   if(act==='open'||act==='download'||act==='log'){
    const issued=s.history.find(x=>x.n===num);if(!issued)return true;
-   const c=make(issued.n,issued.origin);
+   const c=make(issued.n,issued.origin,issued.version??1);
    if(act==='open')showIssued(c,openModal);
    else if(act==='log'){
     const rows=fields(c).filter(r=>issued.reasons&&Object.hasOwn(issued.reasons,r.id)).map(r=>{
@@ -187,7 +198,7 @@
    return true;
   }
   if(!d)return true;
-  const c=make(d.n,d.origin);
+  const c=make(d.n,d.origin,d.version??1);
   if(act==='page'||act==='jump'){
    const p=act==='page'?num:c.sheets.findIndex(s=>s.rows.some(r=>r.id===k));
    if(!Number.isInteger(p)||p<0||p>=c.sheets.length)return true;
