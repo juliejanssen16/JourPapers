@@ -10,26 +10,31 @@
   x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);
   return (x^(x>>>16))>>>0;
  }
- function name(n,salt=0){
+ // Keep the selected name and surname stable; only modernize their spelling for new files.
+ const plain=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/’/g,"'");
+ function name(n,salt=0,plainLetters=true){
   const key=mix((n>>>0)^mix(Math.floor(n/4294967296)+salt+379));
   const given=first[key % first.length], surname=last[mix(key^0x826b175a)%last.length];
   const middle=key%9===0?' '+first[(key+1+mix(salt^key)%(first.length-1))%first.length]:'';
-  return given+middle+' '+surname;
+  const full=given+middle+' '+surname;
+  return plainLetters?plain(full):full;
  }
  function start(game,fresh=false){
   if(game&&!Number.isSafeInteger(game.newNamesFrom))game.newNamesFrom=fresh?1:game.next;
+  if(game&&!Number.isSafeInteger(game.plainNamesFrom))game.plainNamesFrom=fresh?1:game.next;
   return game;
  }
  function apply(c,g){
   const rootN=c.revision?.rootN??c.n;
   if(!Number.isSafeInteger(g?.newNamesFrom)||rootN<g.newNamesFrom)return c;
-  const old=c.nm, nm=name(rootN);
+  const plainLetters=Number.isSafeInteger(g.plainNamesFrom)&&rootN>=g.plainNamesFrom;
+  const old=c.nm, nm=name(rootN,0,plainLetters);
   const replace=v=>typeof v==='string'?v.replaceAll(old,nm):v;
   c.nm=nm;c.context=replace(c.context);
   for(const p of [...c.pages,...c.refs]){
    p.intro=replace(p.intro);p.p=p.p.map(replace);
    for(const l of p.lines){
-    l.value=l.key==='preparedBy'?name(rootN,292):replace(l.value);
+    l.value=l.key==='preparedBy'?name(rootN,292,plainLetters):replace(l.value);
    }
   }
   for(const a of Object.values(c.answers)){
