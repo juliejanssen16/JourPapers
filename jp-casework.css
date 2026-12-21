@@ -1,0 +1,13 @@
+.jp-linked-folders {
+ display:flex; flex-wrap:wrap; align-items:center; gap:.4rem;
+ border-block:1px solid var(--line,#e6bed5); padding:.75rem clamp(.8rem,3vw,1.35rem);
+ background:#fae8f2; color:#4d2a42;
+}
+.jp-linked-folders .eyebrow {color:inherit;margin-inline-end:.25rem}
+.jp-linked-folders .tiny {white-space:normal;overflow-wrap:anywhere;min-height:2.5rem}
+.jp-linked-folders [aria-current=true] {background:#7c3d62;color:#fff;border-color:#7c3d62}
+.contrast .jp-linked-folders {border-color:currentColor}
+@media (max-width:560px) {
+ .jp-linked-folders .eyebrow {flex-basis:100%}
+ .jp-linked-folders .tiny {min-height:2.75rem;text-align:start}
+}

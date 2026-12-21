@@ -21,11 +21,16 @@ const extraFields=[
  ['layoutCode','Approved layout code','Copy the approved layout code, not the queue bay, from the Operations approval ledger.'],
  ['feeSubtotal','Recalculated counter subtotal (petals)','On Fee credits & counter reconciliation, multiply fee-bearing entries by the rate, then subtract the credit.']
 ];
+const linkedFields=[
+ ['linkedVenue','Source venue register reference','Open the Venue Records folder; enter the venue register reference that the signed amendment cites.'],
+ ['linkedAmendment','Signed amendment reference','Open the Clerk Amendments folder. Enter the filed reference, not the superseded draft ID.'],
+ ['linkedEffective','Amended effective booking date','Copy the effective day from the signed amendment, not the original booking date or the superseded draft. Dates may also be entered as YYYY-MM-DD.']
+];
 const expanded=c=>Array.isArray(c?.checks)&&c.checks.length>0;
-const fieldsFor=c=>expanded(c)?[...fields.slice(0,-1),...extraFields,fields.at(-1)]:fields;
+const fieldsFor=c=>expanded(c)?[...fields.slice(0,-1),...extraFields,...(c.linked?linkedFields:[]),fields.at(-1)]:fields;
 const groups=[['all','All verification lines'],['intake','Identity & dates'],['support','Evidence & capacity'],['finance','Finance & revision']];
 const annexGroups=[['operations','Scheduling & operations'],['custody','Custody, safety & controls']];
-const groupsFor=c=>expanded(c)?[...groups,...annexGroups]:groups;
+const groupsFor=c=>expanded(c)?[...groups,...annexGroups,...(c.linked?[['linked','Cross-folder reconciliation']]:[])]:groups;
 const timeValue=s=>{const m=/^(\d{2}):(\d{2})$/.exec(s);return m&&+m[1]<24&&+m[2]<60?+m[1]*60+(+m[2]):NaN;};
 const numberValue=s=>co(s)===''?NaN:amount(s);
 function computed(rule,inputs){
@@ -41,6 +46,7 @@ function values(c){
   Object.assign(base,{approvedSlot:fromReg('r-ext-slot'),authorizedKeeper:fromReg('r-ext-keeper'),layoutCode:fromReg('r-ext-layout'),
    feeSubtotal:computed('multiply-subtract',['ext-fee-count','ext-fee-rate','ext-credit-applied'].map(fromFile)).toFixed(2)});
  }
+ if(c.linked)Object.assign(base,{linkedVenue:fromReg('lr-venue'),linkedAmendment:fromReg('lr-amendment'),linkedEffective:fromReg('lr-date')});
  return base;
 }
 function pairs(c){
@@ -61,7 +67,7 @@ function pairs(c){
  return base.concat(c.checks.map(check=>{
   const {key,rule,ref,title,reference,inputs}=check;
   const submitted=f(key), anchor=fromReg(ref), value=numberValue(submitted);
-  const group=finance.has(key)?'finance':reference==='Operations approval ledger'?'operations':'custody';
+  const group=check.group??(finance.has(key)?'finance':reference==='Operations approval ledger'?'operations':'custody');
   let expected=anchor,pass=co(submitted)===co(anchor);
   if(rule==='max'){expected='Maximum '+anchor;pass=value<=numberValue(anchor);}
   if(rule==='min'){expected='Minimum '+anchor;pass=value>=numberValue(anchor);}
@@ -83,7 +89,7 @@ function checkWorksheet(c,w={}){
  for(const [k] of fieldsFor(c)){
   const entered=w[k];if(!co(entered)){missing.push(k);continue}
   if(k==='sourceNote')continue;
-  const valid=k==='earliest'||k==='latest'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'||k==='feeSubtotal'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
+  const valid=k==='earliest'||k==='latest'||k==='linkedEffective'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'||k==='feeSubtotal'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
   if(!valid)wrong.push(k);
  }
  return {missing,wrong,ok:!missing.length&&!wrong.length}

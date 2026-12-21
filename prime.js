@@ -1,15 +1,18 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function read(fallback=window.JPShift.fresh(G.defaults())){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return fallback}
+const Names=window.JPCaseNames, Close=window.JPCloseout;
+function read(fallback=Names.start(window.JPShift.fresh(G.defaults()),true)){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return Names.start({...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}})}catch{}return fallback}
 let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio;
 const R=window.JPRevisions,S=window.JPStationery,Cab=window.JPCabinet,Shift=window.JPShift,Tabs=window.JPStickyTabs,Filing=window.JPPhysicalFiling;
-const caseByN=n=>R.createCase(G,n,game);
+const caseByN=n=>Names.apply(R.createCase(G,n,game),game);
 const current=()=>caseByN(game.active), docket=c=>{
  const d=game.cases[c.n]??(game.cases[c.n]=G.initial(c));
  if(d.edition!==3){if(d.step===3)d.step=4;d.edition=3;d.scan=null;d.verify={};d.signer={};d.signatures={};d.compare=false;d.compareGroup='all';d.compared={};}
  return d;
 };
-const stages=['Sort & tidy','Read & mark','Write report','Sign packet','Scan & send'], reportLabels={findings:'Findings',advice:'Advice / required corrections',follow:'Follow-up & next action',outcome:'Disposition'};
+const stages=['Sort & tidy','Read & mark','Write report','Sign packet','Scan & send'], reportLabels={findings:'Findings',advice:'Advice / required corrections',follow:'Follow-up & next action',linked:'Cross-folder reconciliation',outcome:'Disposition'};
+const memoKeys=m=>['findings','advice','follow',...(m?.linked?['linked']:[]),'outcome'];
+const reportCheck=(c,d)=>G.reportCheck(d).concat(c.linked&&!d.memo.linked?.trim()?['linked']:[]);
 const severity={routine:'Routine',important:'Important',blocking:'Blocking'};
 const categoryOptions=sel=>'<option value="">Choose a department</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(sel===x.key?'selected':'')+'>'+x.name+'</option>').join('');
 const announce=t=>{$('#live').textContent=t};
@@ -41,6 +44,9 @@ function renderTray(){
  const select=$('#trayFilter');
  select.innerHTML='<option value="all">All folders</option><option value="none">Unsorted only</option>'+G.categories.map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');
  select.value=trayFilter;
+ $('#jp-shift-profile').innerHTML=Shift.options.map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');
+ const pendingClosures=game.history.filter(e=>e.closeoutStage==='final'&&!game.closingLogbook?.[e.n]?.completedAt).length;
+ $('#trayLogbook').textContent='Closing logbook'+(pendingClosures?' ('+pendingClosures+')':'');
  $('#jp-shift-profile').value=Shift.current(game);
  $('#jp-shift-hint').textContent=Shift.text(game)+' Existing folders stay as they are.';
  const tray=game.queue.filter(n=>trayFilter==='all'||(game.cases[n]?.category||'none')===trayFilter);
@@ -63,14 +69,21 @@ function reader(c,d){
  const marked=Object.keys(d.pins);
  const option=(x,i)=>'<option value="'+esc(x.id)+'" '+(x.id===page.id?'selected':'')+'>'+esc((i?String(i).padStart(2,'0')+' · ':'')+(x.kind==='duplicate'?'Copy · ':'')+x.name)+(x.kind==='source'&&flagged(d,x.src,c)?' ('+flagged(d,x.src,c)+' marked)':'')+'</option>';
  const sourceOptions=list.slice(0,d.packet.length).map(x=>option(x,x.kind==='source'?c.pages.findIndex(p=>p.id===x.src)+1:0)).join('');
- const refOptions=c.refs.map((x,i)=>'<option value="'+esc(x.id)+'" '+(x.id===page.id?'selected':'')+'>'+esc('REF '+(i+1)+' · '+x.name)+'</option>').join('');
- return '<div class="reader-tools"><label for="docPage" class="sr">Dossier page</label><select id="docPage">'+'<optgroup label="Applicant packet">'+sourceOptions+'</optgroup><optgroup label="Desk references">'+refOptions+'</optgroup>'+'</select><button class="tiny" data-page="'+(list[at-1]?.id??'')+'" '+(!at?'disabled':'')+'>Previous</button><button class="tiny" data-page="'+(list[at+1]?.id??'')+'" '+(at===list.length-1?'disabled':'')+'>Next</button><small class="quiet jp-page-count">Sheet '+(at+1)+' of '+list.length+'</small><button class="tiny compare-toggle" id="compareOpen">Compare data</button><button type="button" class="tiny jp-number-shortcut" data-jp-number-open aria-haspopup="dialog" aria-controls="jp-number-tools">Number Tools</button><button type="button" class="tiny jp-reading-shortcut" data-jp-reading-open="parts" aria-haspopup="dialog" aria-controls="jp-reading-tools">Read in parts</button><button class="tiny" id="packetPrint">Print packet</button></div><div class="paper-bed"><article class="bureau-paper"><div class="paper-id"><span aria-hidden="true">✿</span><div><div class="eyebrow">PETALBROOK CIVIC OFFICE · '+c.id+'</div><small>'+esc(page.type)+(page.angle?' · scan needs rotation':'')+'</small></div></div><h4>'+esc(page.name)+'</h4><p class="lead">'+esc(page.intro)+'</p>'+page.p.map(x=>'<p>'+esc(x)+'</p>').join('')+(page.lines.length?'<dl class="dossier-fields">'+page.lines.map((l,i)=>'<div id="line-'+l.key+'" class="dossier-line '+(canMark&&marked.includes(l.key)?'is-marked':'')+'"><span class="line-id" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd>'+'<div class="jp-sticky-line-actions">'+(canMark?'<button class="mark-line" data-mark="'+esc(l.key)+'" aria-label="'+(marked.includes(l.key)?'Edit mark on ':'Mark ')+esc(l.label)+'">'+(marked.includes(l.key)?'Marked':'Mark')+'</button>':'')+Tabs.button(c,d,page,l)+'</div></div>').join('')+'</dl>':'')+'<div class="paper-end"><span>END OF SHEET</span><span>'+c.id+'</span></div></article></div><div class="stage-body stage-actions"><button class="secondary" data-step="0">Intake tray</button><button class="primary" data-step="2">Write report</button></div>';
+ const groups=new Map();
+ c.refs.forEach((ref,i)=>{
+  const label=ref.folder||'Desk references';
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push({ref,i});
+ });
+ const refOptions=[...groups].map(([label,refs])=>'<optgroup label="'+esc(label)+'">'+refs.map(({ref,i})=>'<option value="'+esc(ref.id)+'" '+(ref.id===page.id?'selected':'')+'>'+esc('REF '+(i+1)+' · '+ref.name)+'</option>').join('')+'</optgroup>').join('');
+ const folders=c.linked?'<nav class="jp-linked-folders" aria-label="Linked folders"><span class="eyebrow">LINKED FOLDERS</span>'+[[ 'Applicant packet',c.pages[0].id,!page.folder&&!c.refs.includes(page)],...[...groups].map(([label,refs])=>[label,refs[0].ref.id,refs.some(({ref})=>ref.id===page.id)])].map(([label,id,active])=>'<button type="button" class="tiny" data-page="'+esc(id)+'" '+(active?'aria-current="true"':'')+'>'+esc(label)+'</button>').join('')+'</nav>':'';
+ return '<div class="reader-tools"><label for="docPage" class="sr">Dossier page</label><select id="docPage">'+'<optgroup label="Applicant packet">'+sourceOptions+'</optgroup>'+refOptions+'</select><button class="tiny" data-page="'+(list[at-1]?.id??'')+'" '+(!at?'disabled':'')+'>Previous</button><button class="tiny" data-page="'+(list[at+1]?.id??'')+'" '+(at===list.length-1?'disabled':'')+'>Next</button><small class="quiet jp-page-count">Sheet '+(at+1)+' of '+list.length+'</small><button class="tiny compare-toggle" id="compareOpen">Compare data</button><button type="button" class="tiny jp-number-shortcut" data-jp-number-open aria-haspopup="dialog" aria-controls="jp-number-tools">Number Tools</button><button type="button" class="tiny jp-reading-shortcut" data-jp-reading-open="parts" aria-haspopup="dialog" aria-controls="jp-reading-tools">Read in parts</button><button class="tiny" id="packetPrint">Print packet</button></div>'+folders+'<div class="paper-bed"><article class="bureau-paper"><div class="paper-id"><span aria-hidden="true">✿</span><div><div class="eyebrow">PETALBROOK CIVIC OFFICE · '+c.id+'</div><small>'+esc(page.type)+(page.angle?' · scan needs rotation':'')+'</small></div></div><h4>'+esc(page.name)+'</h4><p class="lead">'+esc(page.intro)+'</p>'+page.p.map(x=>'<p>'+esc(x)+'</p>').join('')+(page.lines.length?'<dl class="dossier-fields">'+page.lines.map((l,i)=>'<div id="line-'+l.key+'" class="dossier-line '+(canMark&&marked.includes(l.key)?'is-marked':'')+'"><span class="line-id" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd>'+'<div class="jp-sticky-line-actions">'+(canMark?'<button class="mark-line" data-mark="'+esc(l.key)+'" aria-label="'+(marked.includes(l.key)?'Edit mark on ':'Mark ')+esc(l.label)+'">'+(marked.includes(l.key)?'Marked':'Mark')+'</button>':'')+Tabs.button(c,d,page,l)+'</div></div>').join('')+'</dl>':'')+'<div class="paper-end"><span>END OF SHEET</span><span>'+c.id+'</span></div></article></div><div class="stage-body stage-actions"><button class="secondary" data-step="0">Intake tray</button><button class="primary" data-step="2">Write report</button></div>';
 }
 function report(c,d){
- return '<div class="stage-body report"><p class="quiet">Write this one yourself. The scanner includes your exact report alongside the cleaned packet and the error log.</p><div class="jp-sticky-workspace">'+Tabs.tray(c,d)+'<div class="jp-sticky-writing">'+worksheet(c,d)+'<div class="memo-paper"><div class="eyebrow">INTERNAL REVIEW MEMO · '+c.id+'</div><label for="outcome">Disposition</label><select id="outcome" data-memo="outcome"><option value="">Choose a disposition</option><option value="release" '+(d.memo.outcome==='release'?'selected':'')+'>Release for processing</option><option value="corrections" '+(d.memo.outcome==='corrections'?'selected':'')+'>Return for corrections</option></select>'+[['findings','Describe what you found, where you found it, and which reference you checked.'],['advice','State what should be corrected or why the packet can proceed.'],['follow','Who acts next, what do they need to do, and what should the desk retain?']].map(([k,h])=>'<label for="memo-'+k+'">'+reportLabels[k]+'</label><textarea id="memo-'+k+'" rows="4" maxlength="4000" data-memo="'+k+'" placeholder="'+esc(h)+'">'+esc(d.memo[k])+'</textarea>').join('')+'</div></div></div><div class="stage-actions"><button class="secondary" data-step="1">Back to evidence</button><button class="primary" data-step="3">Prepare signatures</button></div></div>';
+ return '<div class="stage-body report"><p class="quiet">Write this one yourself. The scanner includes your exact report alongside the cleaned packet and the error log.</p><div class="jp-sticky-workspace">'+Tabs.tray(c,d)+'<div class="jp-sticky-writing">'+worksheet(c,d)+'<div class="memo-paper"><div class="eyebrow">INTERNAL REVIEW MEMO · '+c.id+'</div><label for="outcome">Disposition</label><select id="outcome" data-memo="outcome"><option value="">Choose a disposition</option><option value="release" '+(d.memo.outcome==='release'?'selected':'')+'>Release for processing</option><option value="corrections" '+(d.memo.outcome==='corrections'?'selected':'')+'>Return for corrections</option></select>'+[['findings','Describe what you found, where you found it, and which reference you checked.'],['advice','State what should be corrected or why the packet can proceed.'],['follow','Who acts next, what do they need to do, and what should the desk retain?'],...(c.linked?[['linked','Name the linked records, explain which dated instruction controls, and connect it to the submitted line.']]:[])].map(([k,h])=>'<label for="memo-'+k+'">'+reportLabels[k]+'</label><textarea id="memo-'+k+'" rows="4" maxlength="4000" data-memo="'+k+'" placeholder="'+esc(h)+'">'+esc(d.memo[k])+'</textarea>').join('')+'</div></div></div><div class="stage-actions"><button class="secondary" data-step="1">Back to evidence</button><button class="primary" data-step="3">Prepare signatures</button></div></div>';
 }
 function scanner(c,d){
- const status=G.clean(c,d), scanned=d.scan, reportReady=G.reportCheck(d).length===0&&B.checkWorksheet(c,d.verify).ok;
+ const status=G.clean(c,d), scanned=d.scan, reportReady=reportCheck(c,d).length===0&&B.checkWorksheet(c,d.verify).ok;
  const modelled=c.pages.length+2+(Object.keys(d.pins).length?1:0);
  return '<div class="stage-body scan-stage"><div class="scanner-art" aria-label="Civic PaperScan 02"><div class="scanner-sheet" aria-hidden="true">'+(scanned?'SCAN READY':'PETALBROOK')+'</div><div class="scanner-unit"><div class="scanner-slot"></div><div class="scanner-bar"><span>PAPER<span>SCAN</span> / 02</span><strong>'+ (scanned?'● SCANNED':'○ STANDBY')+'</strong></div></div></div><div class="scanner-checks"><span class="pill">'+(d.category===c.cat.key?'✓ Category set':'Category needs review')+'</span><span class="pill">'+(!status.junk&&!status.rotated&&status.order?'✓ Packet clean':'Packet needs cleanup')+'</span><span class="pill">'+(reportReady?'✓ Worksheet and report ready':'Worksheet or report unfinished')+'</span><span class="pill">'+(signed(d)?'✓ Both signatures present':'Signatures needed')+'</span></div><div class="stage-actions scan-actions"><button class="secondary" id="loadScanner">'+(scanned?'Rescan packet':'Load packet & scan')+'</button>'+(scanned?'<strong class="scan-ready">'+scanned.pages+' pages scanned · '+esc(scanned.id)+'</strong>':'<span class="quiet">'+modelled+' outgoing pages once ready</span>')+'</div><details class="directory" id="directory"><summary>Open fictional recipient directory</summary><p>Copy these entries by hand. Nothing leaves the game.</p><dl>'+G.routeFields.map(([k,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(c.route[k])+'</dd></div>').join('')+'</dl></details><div class="routing-slip"><div class="eyebrow">DISPATCH / ROUTING SLIP</div><h4>Address the packet</h4><div class="route-fields">'+G.routeFields.map(([k,label])=>'<label for="route-'+k+'">'+esc(label)+'<input id="route-'+k+'" data-route="'+k+'" maxlength="100" autocomplete="off" spellcheck="false" value="'+esc(d.route[k])+'"></label>').join('')+'</div><label for="dispatchNote">Dispatch note <span class="quiet">(optional)</span></label><textarea id="dispatchNote" rows="2" maxlength="1500" placeholder="Add any handover instructions.">'+esc(d.dispatch)+'</textarea></div>'+(auditReview?showAudit(c,auditReview):'')+'<div class="stage-actions"><button class="primary" id="sendPacket" '+(!scanned?'disabled':'')+'>Send simulated dispatch</button></div><small class="quiet">Simulated internal delivery only. No emails or real files are sent.</small></div>';
 }
@@ -84,12 +97,14 @@ function showAudit(c,z){
 }
 function renderArchive(){
  const query=archiveQuery.trim().toLowerCase(), items=game.history.slice().reverse().filter(e=>(archiveFilter==='all'||e.category===archiveFilter)&&(!query||[e.id,e.event,e.nm,e.receipt].join(' ').toLowerCase().includes(query)));
- $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, exact notes and annotations from every packet you send.</p></div><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=caseByN(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><div class="stage-actions"><button class="secondary" data-archive-open="'+e.n+'">Open filed copy</button></div><dl class="archive-report">'+['findings','advice','follow','outcome'].map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):e.memo[k])+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
+ $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, exact notes and annotations from every packet you send.</p></div><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div>'+Close.archive(game)+'<div class="archive-records">'+(items.length?items.map(e=>{const c=caseByN(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><div class="stage-actions"><button class="secondary" data-archive-open="'+e.n+'">Open filed copy</button>'+Close.archiveActions(e)+'</div><dl class="archive-report">'+memoKeys(e.memo).map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):e.memo[k])+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
 }
 function openModal(title,body,cls=''){
- const m=$('#modal');returnFocus=document.activeElement;
- m.className=cls;m.innerHTML='<div class="dialog-head"><h2 id="modalTitle">'+esc(title)+'</h2><button data-close aria-label="Close dialog">×</button></div>'+body;
- if(!m.open)m.showModal();
+ const m=$('#modal'), wasOpen=m.open;if(!wasOpen)returnFocus=document.activeElement;
+ m.className=cls;m.innerHTML='<div class="dialog-head"><h2 id="modalTitle" tabindex="-1">'+esc(title)+'</h2><button data-close aria-label="Close dialog">×</button></div>'+body;
+ if(!wasOpen)m.showModal();
+ else $('#modalTitle').focus({preventScroll:true});
+ if(wasOpen)m.scrollTop=0;
 }
 function buttonFocus(selector){$(selector)?.focus({preventScroll:true})}
 function openMark(c,d,k){
@@ -104,7 +119,7 @@ function setView(v){const changed=view!==v;view=v;notice='';render();const pane=
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const worksheetFields=c=>B.fieldsFor?.(c)??B.fields;
 function validatePrep(c,d){
- const s=G.clean(c,d), missing=G.reportCheck(d), errors=[];
+ const s=G.clean(c,d), missing=reportCheck(c,d), errors=[];
  if(d.category!==c.cat.key)errors.push('sort the folder into the department named by the requested service');
  if(s.junk)errors.push('recycle the duplicate or blank scans');
  if(s.rotated)errors.push('rotate the remaining upside-down pages');
@@ -127,7 +142,7 @@ function send(c,d){
  const routing=G.routeCheck(c,d);
  if(routing.length){notice='Routing slip needs attention: '+routing.map(k=>G.routeFields.find(f=>f[0]===k)[1]).join(', ')+'. Compare each field with the directory.';const open=$('#directory')?.open;render();$('#directory').open=!!open;window.JPMotion.to($('#notice'));return}
  const audit=G.audit(c,d);
- if(!audit.ok){auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();window.JPMotion.to($('.audit-result'));return}
+ if(!audit.ok){Close.noteReview(d,audit);auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();window.JPMotion.to($('.audit-result'));return}
  const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
  const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),sentAt:Date.now()};
  game.history.push(record);
@@ -135,10 +150,11 @@ function send(c,d){
  delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);
  const follow=R.schedule(G,game,c,record), followN=Number(follow?.n??follow?.idNumber);
  const hasFollow=Number.isSafeInteger(followN)&&game.queue.includes(followN);
+ Close.record(game,record,d,hasFollow);
  if(!hasFollow)Shift.queue(game);
  game.active=game.queue[0];
  notice='';auditReview=null;cleanMessage='';sound();save();render();
- openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button class="primary" data-close>Next dossier</button></div>');
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
 }
 function invalidate(d){d.scan=null;d.signatures={};notice='';auditReview=null}
 document.addEventListener('click',e=>{
@@ -161,6 +177,7 @@ document.addEventListener('click',e=>{
  if(b.id==='navGuide'){setView('guide');return}
  if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){setView('desk');return}
  if(b.id==='navArchive'||b.id==='receiptArchive'){if($('#modal').open)$('#modal').close();setView('archive');return}
+ if(b.id==='trayLogbook'){setView('archive');const title=$('#jp-closeout-queue-title');if(title){title.tabIndex=-1;window.JPMotion.to(title,'start',true);}return}
  if(b.id==='receiptFiling'){if($('#modal').open)$('#modal').close();setView('cabinet');window.JPMotion.to($('#jp-physical-filing-title'),'start',true);return}
  if(b.id==='navCabinet'){setView('cabinet');return}
  if(b.id==='navStationery'){setView('stationery');return}
@@ -228,6 +245,7 @@ document.addEventListener('submit',e=>{
  d.pins[k]={type,severity:$('#severity').value,note:$('#markNote').value.trim()};invalidate(d);save();$('#modal').close();render();buttonFocus('[data-mark="'+k+'"]');announce('Mark saved to error log');
 });
 document.addEventListener('input',e=>{
+ if(addonEvent(e))return;
  const t=e.target,c=current(),d=docket(c);
  if(t.dataset.memo!==undefined&&t.tagName==='TEXTAREA'){d.memo[t.dataset.memo]=t.value;invalidate(d);save();}
  if(t.dataset.route){d.route[t.dataset.route]=t.value;save()}
@@ -325,6 +343,7 @@ function selectManual(i,focus=true){
  if(focus){window.JPMotion.reveal($('#manualPage'),'paper');window.JPMotion.to($('#manualPage'),'nearest',true);}
 }
 function addonEvent(e){
+ if(Close.handle(e,{game,caseByN,openModal,save,render,announce}))return true;
  const ctx={game,save,render,openRecord,announce};
  if(view==='cabinet')return Filing.handle(e,ctx)===true||Cab.handle(e,ctx)===true;
  if(view==='stationery')return S.handle(e,ctx)===true;
@@ -345,7 +364,7 @@ let selectedRecord=null;
 function openRecord(n){
  const e=typeof n==='object'&&n!==null?n:game.history.find(x=>x.n===Number(n));
  if(!e)return;selectedRecord=e;
- const c=caseByN(e.n), labels=['findings','advice','follow','outcome'];
+ const c=caseByN(e.n), labels=memoKeys(e.memo);
  const disposition=e.memo?.outcome==='release'?'Released for processing':'Returned for corrections';
  const marks=Object.entries(e.pins??{});
  const body='<div class="jp-file-copy"><div class="eyebrow">READ-ONLY DESK COPY · '+esc(e.receipt)+'</div><h3>'+esc(e.event)+'</h3><p class="quiet">'+esc(e.nm)+' · '+esc(disposition)+'</p><details class="jp-file-report" open><summary>Original supervisor report</summary><dl>'+labels.map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?disposition:e.memo?.[k]||'Not recorded')+'</dd></div>').join('')+'</dl></details><details class="jp-file-report"><summary>Original error log ('+marks.length+')</summary>'+(marks.length?'<ul>'+marks.map(([k,a])=>{const page=loc(c,k),line=page?.lines.find(l=>l.key===k);return '<li><strong>'+esc(line?.label??k)+'</strong> · '+esc(G.issueTypes[a.type]??a.type)+(line?' · <span>'+esc(line.value)+'</span>':'')+(a.note?'<p>'+esc(a.note)+'</p>':'')+'</li>'}).join('')+'</ul>':'<p>No errors were recorded.</p>')+'</details><label for="recordPaperSelect">Open a filed sheet</label><select id="recordPaperSelect">'+[...c.pages,...c.refs].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><div id="jp-record-paper"></div></div>';
@@ -363,7 +382,7 @@ let guestSession=null, inCloudDesk=false;
 window.JPAccount.bridge(()=>inCloudDesk?guestSession:game);
 window.addEventListener('jp-account-mode',e=>{
  if(e.detail.active&&!inCloudDesk)guestSession=game;
- game=e.detail.active?e.detail.game:(guestSession??read());
+ game=Names.start(e.detail.active?e.detail.game:(guestSession??read()));
  inCloudDesk=e.detail.active;
  if(!inCloudDesk)guestSession=null;
  notice='';auditReview=null;cleanMessage='';render();save(false);

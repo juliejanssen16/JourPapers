@@ -20,7 +20,7 @@ function index(c){
     if(!token(l?.key))return;
     items.set(key(p.id,l.key),{
      page:p.id,line:l.key,label:String(l.label??''),value:String(l.value??''),title:String(p.name??'Paper'),
-     reference,pageNumber:pageIndex+1,lineNumber:lineIndex+1
+     reference,folder:p.folder,pageNumber:pageIndex+1,lineNumber:lineIndex+1
     });
    });
   });
@@ -79,7 +79,7 @@ function tray(c,d){
  return '<details class="jp-sticky-tray" open><summary><span>Sticky tabs</span><span class="jp-sticky-count" aria-label="'+items.length+' bookmarked lines">'+items.length+'</span></summary>'+
  '<div class="jp-sticky-tray-body">'+(items.length?
  '<p class="quiet">Reference these lines while you write. Sticky tabs don’t count as errors or add anything to the scan.</p><ol class="jp-sticky-list" aria-label="Bookmarked evidence">'+items.map(t=>
-  '<li><p class="jp-sticky-cite">'+(t.reference?'Desk reference':'Page '+num(t.pageNumber))+' · Line '+num(t.lineNumber)+'<br>'+safe(t.title)+'</p>'+
+  '<li><p class="jp-sticky-cite">'+(t.reference?safe(t.folder??'Desk reference'):'Page '+num(t.pageNumber))+' · Line '+num(t.lineNumber)+'<br>'+safe(t.title)+'</p>'+
   '<p class="jp-sticky-value"><strong>'+safe(t.label)+'</strong><span>'+safe(t.value)+'</span></p><div class="jp-sticky-actions">'+
   '<button type="button" class="tiny"'+params('jump',t.page,t.line)+' aria-label="Open bookmarked '+safe(t.label)+'">Open line</button>'+
   '<button type="button" class="tiny"'+params('remove',t.page,t.line)+' aria-label="Remove sticky tab for '+safe(t.label)+'">Remove tab</button></div></li>'

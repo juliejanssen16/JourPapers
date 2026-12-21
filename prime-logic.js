@@ -59,7 +59,7 @@ function makeLegacyCase(n, selection){
  if(n%2===0)[packet[3],packet[4]]=[packet[4],packet[3]];else [packet[7],packet[8]]=[packet[8],packet[7]];
  return {n,id:'JPX-'+String(n).padStart(5,'0'),cat,event,nm,context,pages,refs,answers,packet,route};
 }
-const profiles=['quiet','deep','surprise'];
+const profiles=['quiet','deep','surprise','linked'];
 const levels={
  quiet:{annexes:6,base:[0,1],extra:[1,2],smudge:[0,1],junk:[0,1],swaps:[0,1]},
  standard:{annexes:8,base:[1,3],extra:[3,5],smudge:[1,2],junk:[2,2],swaps:[2,3]},
@@ -93,7 +93,7 @@ function makeCase(n,options){
  // Advance the seed once before drawing difficulty so adjacent case numbers
  // don't cluster and departments don't get stuck with one workload.
  r();
- const complexity=profile==='surprise'?select(r,['quiet','standard','standard','deep']):profile;
+ const complexity=profile==='surprise'?select(r,['quiet','standard','standard','deep']):profile==='linked'?'deep':profile;
  const level=levels[complexity], cleanFolder=complexity==='quiet'&&n%7===0;
  const c=makeLegacyCase(n,cleanFolder?0:inclusive(r,level.base));
  const op={id:'ops-ledger',name:'Operations approval ledger',type:'Reference · retain at desk',
@@ -232,6 +232,12 @@ function makeCase(n,options){
   if(check.rule==='time-window')want=entry(check.ref)+' to '+entry(check.ref+'-end');
   c.answers[check.key]={kind:check.kind,reason:check.reason,found:check.found,want,correct:check.correct};
  }
+ c.refs.push(op,control);
+ if(profile==='linked'){
+  const linked=linkDossiers(c,n);
+  additions.push(linked.sheet);c.refs.push(...linked.refs);checks.push(...linked.checks);
+  c.linked={sheetId:linked.sheet.id,folders:[{label:'Venue Records folder',ids:['linked-venue']},{label:'Clerk Amendments folder',ids:['linked-amendment','linked-draft']}]};
+ }
  const roster=c.pages.pop();
  for(const [i,p] of additions.entries())p.type+=' · '+String(i+8).padStart(2,'0');
  roster.type='Outgoing cover · '+String(additions.length+8).padStart(2,'0');
@@ -239,10 +245,68 @@ function makeCase(n,options){
  const policy=c.pages.find(p=>p.id==='safe');
  policy.p[0]+=' Every annex that follows names the additional checks and which ledger or worksheet to use.';
  policy.p[2]=policy.p[2].replace('the eight numbered source pages', 'all '+c.pages.length+' numbered source pages');
- c.refs.push(op,control);
  c.profile=profile;c.complexity=complexity;c.checks=checks.map(({found,correct,...check})=>check);
  c.packet=makePacket(c.pages,n,complexity);
  return c;
+}
+function linkDossiers(c,n){
+ const r=rng((n^0x81d0a827)>>>0);r();
+ const series=String(40000+n), venueRef='VN-'+series, amendmentRef='AM-'+series;
+ const venueFolder='Venue Records folder', amendmentFolder='Clerk Amendments folder';
+ const [date,month,year]=c.refs[0].lines.find(l=>l.key==='r-from').value.split(' ');
+ const monthIndex=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].findIndex(x=>month.startsWith(x));
+ const currentDate=Date.UTC(Number(year),monthIndex,Number(date));
+ const at=offset=>fmt(new Date(currentDate+offset*86400000).toISOString().slice(0,10));
+ const originalDate=at(1), amendedDate=at(3+int(r,3)), draftDate=at(2);
+ const bay=select(r,['Entrance A','East lobby','West arch','Staff counter']);
+ const lock=select(r,['Signed key receipt required','Two staff present at release','Return key in sealed pouch','Floor lead verifies badge']);
+ const holder=select(r,first)+' '+select(r,last);
+ const venue={id:'linked-venue',folder:venueFolder,name:'Venue register extract',type:'Cross-file reference · Venue Records · '+venueRef,
+  intro:'This register records the room and key handover for '+c.event.toLowerCase()+' at '+c.cat.place+'. It lives in a separate venue folder; staff opened an extract to support this review.',
+  p:['Use the venue folder’s handover point and key custodian. Reception staff can accept an envelope, but they are not automatically authorized to release a key.',
+   'The date in this log is what the venue originally booked. The clerk’s filed amendment, if signed and tied to this venue reference, controls the effective date and key condition.',
+   'Quote both the venue and amendment references in the same internal report. The venue original stays in its own folder and is not included in the dispatch.'],
+  lines:[val('lr-venue','Venue register reference',venueRef),val('lr-venue-case','Linked case reference',c.id),val('lr-site','Registered venue',c.cat.place),
+   val('lr-date-original','Original booking date (before amendment)',originalDate),val('lr-handover','Authorized handover point',bay),
+   val('lr-holder','Authorized key custodian',holder),val('lr-original-lock','Original instruction (before amendment)','Ordinary key counter release')]};
+ const amendment={id:'linked-amendment',folder:amendmentFolder,name:'Signed clerk amendment',type:'Cross-file reference · Clerk Amendments · '+amendmentRef,
+  intro:'The amendment was filed after an internal scheduling change. It authorizes use of the same venue on a different effective day and adds a special condition for key release.',
+  p:['Check that the parent venue reference matches the separate Venue register extract. This signed original is the authority for the effective date in the submitted addendum, not a change to the original application’s requested-date window.',
+   'The venue’s published handover point and named custodian are unchanged. Only the amended effective date and key condition override the venue log.',
+   'Do not substitute the unsigned planning note. It was never filed as authority and remains in this folder for traceability.'],
+  lines:[val('lr-amendment','Filed amendment reference',amendmentRef),val('lr-parent','Source venue register',venueRef),val('lr-status','Filing status','Signed and filed'),
+   val('lr-date','Amended effective date',amendedDate),val('lr-lock','Amended key condition',lock),val('lr-same','Handover point and custodian','Continue using the venue log')]};
+ const draft={id:'linked-draft',folder:amendmentFolder,name:'Superseded planning note',type:'Cross-file reference · NOT APPROVAL',
+  intro:'This note describes an earlier plan to move the booking. It was kept to explain how the current paperwork was assembled, not to supply current values.',
+  p:['The unsigned note was circulated before the venue confirmed its staff coverage. No authorization was given to act on any of these entries.',
+   'Do not flag a difference on this planning note. If obsolete information appears on the submitted addendum instead, mark the submitted line and cite the current authority.'],
+  lines:[val('lr-draft','Draft ID',amendmentRef+'-D'),val('lr-draft-date','Provisional date (not approved)',draftDate),val('lr-draft-lock','Suggested condition (not approved)','Leave key at public reception'),val('lr-draft-status','Record state','Unsigned and superseded')]};
+ const specs=[
+  ['ld-venue','Venue reference entered',venue,'lr-venue',venueRef+'7','reference','Use the Venue register reference so this addendum points to the correct independent record.'],
+  ['ld-handover','Submitted handover point',venue,'lr-handover',bay==='East lobby'?'West arch':'East lobby','classification','The clerk’s amendment leaves the venue’s recorded handover point unchanged.'],
+  ['ld-custodian','Submitted key custodian',venue,'lr-holder',holder+'e','custody','The key may be released only by the custodian named in the Venue register extract.'],
+  ['ld-effective','Effective booking date entered',amendment,'lr-date',n%2===0?originalDate:draftDate,'date','Use the exact amended effective date. The original venue date and the unsigned planning date do not govern the addendum.'],
+  ['ld-lock','Key condition entered',amendment,'lr-lock','Ordinary key counter release','policy','Only the current signed amendment controls the special key condition.'],
+  ['ld-amendment','Amendment reference entered',amendment,'lr-amendment',amendmentRef+'-D','reference','Cite the signed and filed amendment, not the superseded planning note.']
+ ];
+ const troublesome=specs.filter(([key])=>key!=='ld-effective').map(([key])=>key);
+ const wrong=new Set(['ld-effective',troublesome.splice(int(r,troublesome.length),1)[0]]);
+ if(n%3===0)wrong.add(troublesome[int(r,troublesome.length)]);
+ const checks=[];
+ const lines=specs.map(([key,title,doc,ref,bad,kind,reason])=>{
+  const correct=doc.lines.find(l=>l.key===ref).value;
+  const found=wrong.has(key)?bad:correct;
+  checks.push({key,kind,rule:'exact',ref,refPage:doc.id,group:'linked',reference:doc.name,title,found,correct,reason});
+  if(wrong.has(key))c.answers[key]={kind,reason,found,want:correct,correct};
+  return val(key,title,found);
+ });
+ const sheet={id:'linked-addendum',name:'Linked booking & key-release addendum',type:'Submitted annex',
+  intro:'This sheet combines details from two separate folders. The values were transcribed at intake and are not independently approved. Cross-reference the attached sources before trusting the transmittal.',
+  p:['Open the Venue Records folder for the source venue reference, handover point and named custodian. Read the Clerk Amendments folder to establish which document is the current signed authority.',
+   'Check the amendment’s source venue reference to ensure it belongs to this booking. Compare the effective day and key condition against the signed amendment only. The original application review and its date-window rules still apply separately.',
+   'Use sticky tabs on useful evidence in both reference folders. On the report, write one combined finding that connects the folder references and identifies any outdated entries. Do not separately scan the reference folders.'],
+  lines};
+ return {sheet,refs:[venue,amendment,draft],checks};
 }
 const routeFields=[['recipient','Recipient’s full name'],['team','Receiving department'],['building','Building / site'],['room','Room code'],['mailbox','Internal mailbox ID'],['channel','Routing network'],['copy','Copy to'],['subject','Subject / case reference']];
 const steps=['Sort & tidy','Read & mark','Write report','Scan & send'];
