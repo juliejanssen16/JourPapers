@@ -13,14 +13,17 @@ function correctedValue(c,key){
  // audit is a human explanation for range and maximum rules, not a file value.
  if(key==='eventDate')return from(c.refs,'r-from');
  if(key==='qty')return from(c.pages,'budgetQty');
- return c.answers[key]?.want;
+ return c.answers[key]?.correct??c.answers[key]?.want;
 }
 
+const profileOf=(G,game,n)=>G.profiles?.includes(game?.caseProfiles?.[n])?game.caseProfiles[n]:undefined;
+const generate=(G,n,profile)=>profile?G.makeCase(n,{profile}):G.makeCase(n);
 function createCase(G,n,game){
  const m=has(game?.revisions,n)?game.revisions[n]:null;
  if(!m||m.n!==n||!Number.isSafeInteger(m.rootN)||m.rootN<1||m.rootN>=n||
-    m.revision<2||m.revision>maxRevision||!Array.isArray(m.remaining))return G.makeCase(n);
- const root=G.makeCase(m.rootN), id=root.id+'-R'+m.revision;
+    m.revision<2||m.revision>maxRevision||!Array.isArray(m.remaining))return generate(G,n,profileOf(G,game,n));
+ const profile=G.profiles?.includes(m.profile)?m.profile:profileOf(G,game,m.rootN);
+ const root=generate(G,m.rootN,profile), id=root.id+'-R'+m.revision;
  const remaining=new Set(m.remaining);
  const context='A revised packet has returned for '+root.event.toLowerCase()+'. Compare it with the original review before choosing a disposition.';
  const pages=root.pages.map(page=>{
@@ -43,11 +46,15 @@ function createCase(G,n,game){
    return {...line};
   })};
  });
+ const legacyPacket=()=>{
  const packet=pages.map((p,i)=>({id:p.id,src:p.id,kind:'source',angle:i===1+n%6?180:0}));
  packet.splice(1,0,{id:'dup',src:pages[2+n%4].id,kind:'duplicate',angle:0});
  packet.splice(5,0,{id:'blank',src:'blank',kind:'blank',angle:0});
  if(n%2===0)[packet[3],packet[4]]=[packet[4],packet[3]];
  else [packet[7],packet[8]]=[packet[8],packet[7]];
+ return packet;
+ };
+ const packet=root.complexity?G.makePacket(pages,n,root.complexity):legacyPacket();
  return {...root,n,id,context,pages,packet,answers:Object.fromEntries(Object.entries(root.answers).filter(([key])=>remaining.has(key))),
   route:{...root.route,subject:id+' / '+root.cat.code},revision:m};
 }
@@ -61,12 +68,14 @@ function schedule(G,game,c,entry){
  if(revision>maxRevision||Object.values(game.revisions??{}).some(r=>r?.previousN===c.n))return null;
  const rootN=previous?.rootN??c.n;
  const rootId=previous?.rootId??c.id;
- // Two of the three opening-case discrepancies are fixed. A later pass fixes the last one.
- // For a sole discrepancy, a good resubmission fixes it on the first attempt.
- const remaining=revision===2&&issues.length>1?[issues[issues.length-1]]:[];
+ // Old folders retain the original one-issue return. Bigger expanded cases
+ // preserve several outstanding corrections on the first return, then clear.
+ const carry=c.profile?Math.max(1,Math.floor(issues.length/3)):1;
+ const remaining=revision===2&&issues.length>1?issues.slice(-carry):[];
  const fixed=issues.filter(k=>!remaining.includes(k));
  const n=game.next++;
- const m={n,rootN,rootId,previousN:c.n,previousId:c.id,revision,remaining,fixed,source:'resubmission'};
+ const profile=previous?.profile??c.profile??profileOf(G,game,rootN);
+ const m={n,rootN,rootId,previousN:c.n,previousId:c.id,revision,remaining,fixed,source:'resubmission',...(profile?{profile}:{})};
  game.revisions??={};
  game.revisions[n]=m;
  game.queue.push(n);

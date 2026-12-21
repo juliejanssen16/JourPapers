@@ -10,21 +10,21 @@ const first=['Alma','Marin','Nell','Willa','Juniper','Ari','Briar','Faye','Remy'
 const last=['Finch','Vale','Thistle','Wren','Rose','Birch','Hart','Lane','Aster','Ivy','Maple','Bell','Reed','Wild','Pine','Fox','Fern','Willow','Snow','Cove','Bloom','Wells','Lark','Rowan'];
 const circumstances=['A regular booking was moved from the afternoon to the morning after another group cancelled.','The front office received a paper copy while the applicant was waiting for a replacement envelope.','The requester asked to keep an earlier draft on file as a reference, but submitted a new signed copy.','A member of staff put the folder aside to confirm which public room would be available.','The applicant delivered the packet after a community meeting and asked for a written response.','The desk received a cover note from the volunteer coordinator before the rest of the packet arrived.','A second staff member added a reminder about the ordinary collection window on the inside of the folder.','Intake held the packet while the building reception desk checked a change in opening hours.'];
 const background=['The applicant is coordinating with a small volunteer group. Their request refers to the same activity in several places because the cover sheet was prepared before the full application. They asked the clerk to retain the original cover note and to use the active register when reviewing the packet.','Reception received the forms in a reusable folder with a handwritten cover label and a printed reference slip. The cover label is for workplace sorting only; it is not evidence that the details inside have already been checked.','The requester visited the public counter to ask how corrections should be made. They have not asked for expedited handling. The clerk who accepted the envelope recorded a working title so the packet would be easier to locate in the tray.','The office moved this paperwork between desks once to keep it with related correspondence. Both copies of an administrative note were intentionally retained, but only one copy of each required source page should be sent onward.','The front desk received this packet with the ordinary morning batch. The applicant included background about a previous booking, but the current submission must stand on its own. The old booking cannot substitute for a current signature or registry match.','The applicant brought the original documents after speaking to the venue attendant about setup arrangements. The attendant offered general information only and did not verify the submitted paperwork or approve an exception.'];
-const issueTypes={identity:'Identity mismatch',reference:'Reference mismatch',date:'Date-window violation',classification:'Area / classification mismatch',attachment:'Missing required evidence',quantity:'Quantity exceeds allowance',amount:'Budget arithmetic error',revision:'Outdated revision'};
+const issueTypes={identity:'Identity mismatch',reference:'Reference mismatch',date:'Date-window violation',classification:'Area / classification mismatch',attachment:'Missing required evidence',quantity:'Quantity exceeds allowance',amount:'Budget arithmetic error',revision:'Outdated revision',time:'Time-window violation',custody:'Custody / handover mismatch',policy:'Policy or condition mismatch',stock:'Stock reconciliation error'};
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 const int=(r,n)=>Math.floor(r()*n), select=(r,x)=>x[int(r,x.length)];
 const day=d=>new Date(Date.UTC(2028,0,1+d)).toISOString().slice(0,10);
 const fmt=x=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(x+'T00:00:00Z'));
 const money=n=>'✿ '+n.toFixed(2);
 const norm=x=>String(x??'').trim().replace(/\s+/g,' ').toLowerCase();
-function makeCase(n){
+function makeLegacyCase(n, selection){
  const r=rng((n^0x9e3779b9)>>>0), cat=categories[(n-1)%4], nm=select(r,first)+' '+select(r,last), id=cat.code+'-'+String(2000+n), areaIndex=int(r,4), area=cat.districts[areaIndex], event=select(r,cat.tags), context=select(r,circumstances), narrative=select(r,background);
  const from=int(r,292)+10,len=5+int(r,12),to=from+len,requested=from+(n%3===0?0:n%3===1?len:1+int(r,len-1)),cap=4+int(r,11),qty=cap-int(r,4),fee=2+int(r,8),extras=2+int(r,11),total=qty*fee+extras, rev=2+int(r,6);
  const route={recipient:cat.officer,team:cat.desk,building:cat.place,room:cat.room,mailbox:cat.mailbox,channel:cat.channel,copy:'Records Desk',subject:'JPX-'+String(n).padStart(5,'0')+' / '+cat.code};
  const answers={}, rows=[];
- const fullKeys=Object.keys(issueTypes);
- const count=n===1?3:(n%9===0?0:1+int(r,5));
- const broken=new Set(n===1?['reference','attachment','amount']:[]);
+ const fullKeys=['identity','reference','date','classification','attachment','quantity','amount','revision'];
+ const count=selection??(n===1?3:(n%9===0?0:1+int(r,5)));
+ const broken=new Set(n===1&&selection===undefined?['reference','attachment','amount']:[]);
  while(broken.size<count)broken.add(select(r,fullKeys));
  const refErr=id+'7';
  const answersFor={
@@ -59,6 +59,191 @@ function makeCase(n){
  if(n%2===0)[packet[3],packet[4]]=[packet[4],packet[3]];else [packet[7],packet[8]]=[packet[8],packet[7]];
  return {n,id:'JPX-'+String(n).padStart(5,'0'),cat,event,nm,context,pages,refs,answers,packet,route};
 }
+const profiles=['quiet','deep','surprise'];
+const levels={
+ quiet:{annexes:6,base:[0,1],extra:[1,2],smudge:[0,1],junk:[0,1],swaps:[0,1]},
+ standard:{annexes:8,base:[1,3],extra:[3,5],smudge:[1,2],junk:[2,2],swaps:[2,3]},
+ deep:{annexes:10,base:[2,4],extra:[7,9],smudge:[3,4],junk:[3,3],swaps:[4,6]}
+};
+const inclusive=(r,[low,high])=>low+int(r,high-low+1);
+const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const val=(k,l,v)=>({key:k,label:l,value:String(v)});
+function makePacket(pages,n,tier){
+ const level=levels[tier]??levels.standard,r=rng((n^0xbb67ae85)>>>0);
+ const packet=pages.map(p=>({id:p.id,src:p.id,kind:'source',angle:0}));
+ const available=packet.map((_,i)=>i).slice(1);
+ const rotated=inclusive(r,level.smudge), swapped=inclusive(r,level.swaps), junk=inclusive(r,level.junk);
+ for(let i=0;i<rotated;i++)packet[available.splice(int(r,available.length),1)[0]].angle=180;
+ const places=packet.map((_,i)=>i).slice(1);
+ for(let i=0;i<swapped&&places.length>=2;i++){
+  const a=places.splice(int(r,places.length),1)[0],b=places.splice(int(r,places.length),1)[0];
+  [packet[a],packet[b]]=[packet[b],packet[a]];
+ }
+ for(let i=0;i<junk;i++){
+  const duplicate=i===2||i===0&&(junk>1||n%2===0);
+  const item=duplicate?{id:'ext-dup-'+i,src:select(r,pages.slice(1)).id,kind:'duplicate',angle:0}:{id:'ext-blank-'+i,src:'blank',kind:'blank',angle:0};
+  packet.splice(1+int(r,packet.length),0,item);
+ }
+ return packet;
+}
+function makeCase(n,options){
+ const profile=options?.profile;
+ if(!profiles.includes(profile))return makeLegacyCase(n);
+ const r=rng((n^0xa54ff53a)>>>0);
+ // Advance the seed once before drawing difficulty so adjacent case numbers
+ // don't cluster and departments don't get stuck with one workload.
+ r();
+ const complexity=profile==='surprise'?select(r,['quiet','standard','standard','deep']):profile;
+ const level=levels[complexity], cleanFolder=complexity==='quiet'&&n%7===0;
+ const c=makeLegacyCase(n,cleanFolder?0:inclusive(r,level.base));
+ const op={id:'ops-ledger',name:'Operations approval ledger',type:'Reference · retain at desk',
+  intro:'This is the signed set of operational allowances for this booking. It governs the submitted annexes, not the dates or permissions on the original application.',
+  p:['The start and close of an allowed time window count. An authorized maximum may be met but not exceeded; a minimum may be met or exceeded. Quote the allowance with its units in the report.',
+    'These records apply to '+c.cat.place+' for this packet only. A planning proposal, an old tag, or an adjacent booking does not amend a signed allowance.'],lines:[]};
+ const control={id:'control-ledger',name:'Custody & controls ledger',type:'Reference · retain at desk',
+  intro:'This reference contains the current authority for custody, safety, finance, and local records controls. Match the submitted values to the named rows here.',
+  p:['Document names and codes are printed as issued. A different name, box code, or revised condition is not interchangeable just because it looks similar.',
+    'Each annex identifies the line to use for a particular decision. Do not mark the ledger or background details; the active issue belongs on the submitted line.'],lines:[]};
+ const letters=['A','B','C','D','E','F'];
+ const unique=(prefix,add=0)=>prefix+'-'+String(1200+n%8200+add);
+ const shiftStart=8*60+int(r,7)*30, shiftEnd=shiftStart+60+15*int(r,4);
+ const setup=20+5*int(r,5), attendees=12+int(r,31), spares=2+int(r,4);
+ const late=14*60+15*int(r,17), retention=18+3*int(r,13), boxCap=5+int(r,8);
+ const bay=select(r,letters), otherBay=letters[(letters.indexOf(bay)+1)%letters.length];
+ const contact=select(r,first)+' '+select(r,last), witness=select(r,first)+' '+select(r,last);
+ const routeSlip=select(r,['Pink routing card','Ivory routing card','Lilac routing card']);
+ const helpers=3+int(r,7), briefing=5+int(r,5)*5;
+ const feeCount=3+int(r,10), feeRate=2+int(r,7)+.5, credit=1+int(r,4);
+ const packing=1+int(r,9), stock=8+int(r,17), reserved=2+int(r,4);
+ const booked=val('ext-case-venue','Booking venue',c.cat.place);
+ // A check names a submitted target and either an independent ledger line or
+ // arithmetic inputs on the same annex. Only the target can be marked.
+ const checks=[];
+ const line=(ledger,key,label,actual,incorrect,kind,reason,rule='exact',correct=actual,start=null)=>{
+  const ref='r-'+key;
+  if(rule==='time-window')ledger.lines.push(val(ref,reason[0]+' · opens',time(start)),val(ref+'-end',reason[0]+' · closes',time(actual)));
+  else ledger.lines.push(val(ref,reason[0],actual));
+  checks.push({key,kind,rule,ref,reference:ledger.name,title:label,
+   found:String(incorrect),correct:String(correct),reason:reason[1]});
+  return val(key,label,correct);
+ };
+ const calc=(key,label,formula,inputs,actual,incorrect,reason)=>{
+  checks.push({key,kind:'amount',rule:formula,inputs,reference:'Supporting values on this worksheet',title:label,found:money(incorrect),correct:money(actual),reason});
+  return val(key,label,money(actual));
+ };
+ const annex=(id,name,intro,p,lines)=>({id,name,type:'Submitted annex',intro,p,lines});
+ const builders=[
+  ()=>annex('ext-schedule','Site schedule & setup instruction',
+   'The booker copied this schedule just before intake. Staff use it to release the keys and get the room ready, so a valid application date is not enough on its own.',
+   ['Use the Operations approval ledger for the slot code, the staffed start window, and the minimum setup time. The opening and closing times are both allowed as requested start times.',
+    'Setup minutes are written as a count, not a time of day. A longer setup is acceptable. The corridor note is just for the runner.'],
+   [line(op,'ext-slot','Booked slot code',unique('SL'),unique('SL',1),'reference',['Reserved slot code','The submitted slot code must match the reserved slot on the Operations approval ledger.']),
+    line(op,'ext-start','Requested start time',shiftEnd,time(shiftEnd+15),'time',['Staffed start window','The requested start must be inside the inclusive staffed start window.'],'time-window',time(shiftStart+(n%2?0:shiftEnd-shiftStart)),shiftStart),
+    line(op,'ext-setup','Setup minutes requested',setup,setup-5,'policy',['Minimum setup minutes','The submitted setup duration is shorter than the Operations approval ledger permits.'],'min',setup+(n%3===0?5:0)),
+    booked,val('ext-corridor','Runner’s corridor note','Use the signed public corridor')]),
+  ()=>annex('ext-transfer','Originals custody transfer',
+   'This chain-of-custody sheet records who accepts the packet after intake. The person leaving the envelope at reception is not necessarily the authorized receiver named by the office.',
+   ['Compare the receiving officer, seal serial, and handover acknowledgement against the Custody & controls ledger. A visually similar serial belongs to a different custody record.',
+    'The carbon copy remains in the jacket. The clerk’s pencilled shelf description does not prove that the receipt was signed.'],
+   [line(control,'ext-keeper','Receiving officer',contact,contact+'e','custody',['Authorized receiving officer','Only the named custodian published in the controls ledger may accept the original documents.']),
+    line(control,'ext-seal','Recorded seal serial',unique('SE'),unique('SE',3),'reference',['Issued seal serial','The handover seal must match the serial issued in the custody ledger.']),
+    line(control,'ext-ack','Handover acknowledgement','Receiver signed original','Receiver’s name typed; no signature','attachment',['Required handover acknowledgement','The receipt must record a receiver-signed original. A typed name does not count.']),
+    val('ext-shelf-note','Runner’s shelf note','Carbon slip in the inner pocket')]),
+  ()=>annex('ext-floor','Room layout & headcount sheet',
+   'The custodian used this sheet to tell the runner how many visitors can enter and where they should wait. Planned totals on the cover are unrelated to the submitted headcount.',
+   ['Use the approved queue bay, desk layout, and headcount limit in the Operations approval ledger. The capacity applies to the submitted visitor tally.',
+    'The layout code indicates the furniture plan in force. It is not a shorthand for the queue bay. An early tally is recorded for context and should not be marked.'],
+   [line(op,'ext-bay','Submitted queue bay','Bay '+bay,'Bay '+otherBay,'classification',['Approved queue bay','The submitted queue bay must match the Operations approval ledger.']),
+    line(op,'ext-headcount','Submitted visitor tally',attendees,attendees+3,'quantity',['Maximum visitors','The submitted tally is over the approved visitor limit.'],'max',attendees-int(r,4)),
+    line(op,'ext-layout','Submitted layout code',unique('LY'),unique('LY',7),'reference',['Approved layout code','The layout code must identify the active furniture plan in the Operations approval ledger.']),
+    val('ext-early-tally','Early planning tally',attendees+6)]),
+  ()=>annex('ext-safety','Equipment safety annex',
+   'The issue attendant attached a worksheet before countersigning the equipment pass. Inventory counts for the main application do not substitute for the spare safety kits recorded here.',
+   ['Compare the kit count against the published minimum. Match the inspection reference and verify the attestation status in the Custody & controls ledger.',
+    'The reference is the inspection used for this group of equipment. Ignore ordinary supplier descriptions; they do not prove an inspection has been signed.'],
+   [line(control,'ext-spares','Spare safety kits packed',spares,spares-1,'policy',['Minimum spare safety kits','The packet lists fewer spare safety kits than the controls ledger requires.'],'min',spares+n%2),
+    line(control,'ext-inspect','Attached inspection reference',unique('IN'),unique('IN',9),'reference',['Applicable inspection reference','The submitted inspection reference does not identify the applicable equipment inspection.']),
+    line(control,'ext-attested','Safety attestation status','Current signed original','Unsigned draft attached','attachment',['Required safety attestation','A current signed original is required; the draft does not satisfy this condition.']),
+    val('ext-inspect-note','Supplier packaging note','Ordinary reusable sleeves')]),
+  ()=>annex('ext-credit','Fee credits & counter reconciliation',
+   'This is a second, independent finance check for counter charges. It does not update the earlier estimate or any supply allowance.',
+   ['Multiply the number of fee-bearing entries by their rate, then subtract the authorized credit shown on this sheet. Mark only the submitted counter subtotal if the amount does not reconcile.',
+    'Match the submitted credit authority and paper voucher status independently against the Custody & controls ledger. None of the three arithmetic inputs is an error target.'],
+   [val('ext-fee-count','Fee-bearing entries',feeCount),val('ext-fee-rate','Rate per entry',money(feeRate)),val('ext-credit-applied','Credit to subtract',money(credit)),
+    calc('ext-counter-total','Submitted counter subtotal','multiply-subtract',['ext-fee-count','ext-fee-rate','ext-credit-applied'],feeCount*feeRate-credit,feeCount*feeRate-credit+packing,'The counter subtotal is the entry count times its rate, less the credit.'),
+    line(control,'ext-credit-code','Submitted credit authority',unique('CR'),unique('CR',2),'reference',['Authorized credit authority','The submitted credit authority must match the applicable allowance in the controls ledger.']),
+    line(control,'ext-voucher','Credit voucher status','Stamped voucher attached','Voucher referenced; not attached','attachment',['Required credit voucher','A reference to a voucher is not an attached stamped voucher.'])]),
+  ()=>annex('ext-return','Handback appointment & receipt',
+   'The runner will keep this page beside the signed custody record. It describes the time and place where equipment is due back, not the morning’s arrival.',
+   ['Scheduled handback must be no later than the closing time shown in the Operations approval ledger. Returning exactly at closing time is permitted.',
+    'At handback use the published condition and the receipt book in the Custody & controls ledger. The shelved draft timetable does not override the approved time.'],
+   [line(op,'ext-handback','Proposed handback time',time(late),time(late+20),'time',['Latest handback time','The proposed handback time is later than the approved closing time.'],'latest',time(late-15*(n%2))),
+    line(control,'ext-condition','Handback condition entered','Counted and dry','Count deferred until tomorrow','policy',['Required handback condition','The handback condition must be counted and dry before it can be accepted.']),
+    line(control,'ext-return-book','Receipt book listed',unique('RB'),unique('RB',5),'reference',['Issued handback receipt book','The listed receipt book must match the issued book in the controls ledger.']),
+    val('ext-draft-calendar','Archived planning timetable','Draft only; not accepted as authorization')]),
+  ()=>annex('ext-briefing','Staff briefing & delegation log',
+   'A named witness is responsible for making sure the assigned volunteers complete the briefing. This log is for the event crew, not the count of visitors or request helpers on other pages.',
+   ['Match the named witness to the approved entry, and apply the Operations limits for crew size and briefing duration.',
+    'An observer who leaves before handover does not take over as witness. A briefing longer than the minimum is still valid.'],
+   [line(op,'ext-witness','Briefing witness recorded',witness,witness+'e','identity',['Authorized briefing witness','The briefing witness name must match the authorized witness on the Operations approval ledger.']),
+    line(op,'ext-crew-count','Crew count assigned',helpers,helpers+2,'quantity',['Maximum crew count','The assigned crew count is above the Operations limit.'],'max',helpers-n%2),
+    line(op,'ext-brief-length','Briefing minutes logged',briefing,briefing-3,'policy',['Minimum briefing minutes','The briefing is shorter than the minimum recorded in the Operations approval ledger.'],'min',briefing+5*(n%2)),
+    val('ext-observer','Unassigned observer','Public counter observer, if needed')]),
+  ()=>annex('ext-indexing','Index card & retention schedule',
+   'The records runner prepared this card for storage after dispatch. It does not replace the file’s actual registration number or the outgoing transmittal revision.',
+   ['Match the index series, the routing card, and the retention period to the controls ledger. For this internal file, the retention period must exactly match the logged period.',
+    'The pencilled old drawer reference is intentionally retained for context. It has no bearing on the current filing controls.'],
+   [line(control,'ext-series','Index series entered',unique('IX'),unique('IX',4),'reference',['Current index series','The submitted card must carry the active index series.']),
+    line(control,'ext-routing-card','Routing card selected',routeSlip,routeSlip==='Pink routing card'?'Ivory routing card':'Pink routing card','classification',['Required routing card','The selected routing card is not the authorized class in the controls ledger.']),
+    line(control,'ext-retention','Months to retain file',retention,retention-6,'policy',['Exact retention months','Enter the exact approved number of months, not the length of the previous filing cycle.']),
+    val('ext-old-drawer','Previous drawer (context only)','Unassigned · old jacket')]),
+  ()=>annex('ext-stock','Stock movement & reserve reconciliation',
+   'This sheet documents the count remaining in the stockroom after pickup. The transfer reserve is not the same as the number of items on the main supply form.',
+   ['Subtract the transfer reserve from the starting stock. Mark only the remaining stock count if the math does not reconcile, using Stock reconciliation error.',
+    'Separately verify the delivery crate reference and the maximum crates authorized for this handover. Do not treat the counter aisle note as a crate reference.'],
+   [val('ext-stock-start','Starting stock count',stock),val('ext-stock-reserve','Transfer reserve count',reserved),
+    (()=>{const key='ext-stock-left', label='Remaining stock entered';
+     checks.push({key,title:label,kind:'stock',rule:'subtract',inputs:['ext-stock-start','ext-stock-reserve'],reference:'Starting stock and transfer reserve on this sheet',found:String(stock-reserved+2),correct:String(stock-reserved),reason:'The remaining stock is starting stock minus the transfer reserve.'});
+     return val(key,label,stock-reserved);})(),
+    line(op,'ext-crate-id','Crate release reference',unique('BX'),unique('BX',6),'reference',['Issued crate release reference','The release reference must match the crate authorization in the Operations approval ledger.']),
+    line(op,'ext-crates','Requested crate count',boxCap,boxCap+2,'quantity',['Maximum crates','The requested crate count exceeds the authorization.'],'max',boxCap-n%3),
+    val('ext-aisle','Stockroom aisle note','Main counter shelf')]),
+  ()=>annex('ext-audience','Distribution permission & copy manifest',
+   'This sheet governs which paper copy can leave the review desk. The scanner’s recipient address is configured separately after the review is complete.',
+   ['Use the Custody & controls ledger to check the audience classification, authorized copy mark and signed release checklist.',
+    'An inventory sticker does not grant release permission. Only the filed original checklist has authority; a partial copy should be marked on its status line.'],
+   [line(control,'ext-audience-class','Audience classification','Named internal recipients','Public counter distribution','classification',['Authorized audience classification','This paperwork is authorized for the listed internal recipients only.']),
+    line(control,'ext-copy-mark','Copy mark entered',unique('CP'),unique('CP',8),'reference',['Issued copy mark','The copy mark on the manifest must match the controls ledger.']),
+    line(control,'ext-release','Release checklist status','Signed original filed','Draft checklist only','attachment',['Required release checklist','Distribution requires a signed original checklist in this packet.']),
+    val('ext-inventory','Inventory sticker','For count only')]),
+ ];
+ const additions=builders.slice(0,level.annexes).map(build=>build());
+ const sourceRows=new Map(additions.flatMap(p=>p.lines).map(l=>[l.key,l]));
+ const active=[...checks], errors=cleanFolder?0:inclusive(r,level.extra);
+ for(let i=0;i<errors;i++){
+  const check=active.splice(int(r,active.length),1)[0];
+  sourceRows.get(check.key).value=check.found;
+  let want=check.correct;
+  const official=[...op.lines,...control.lines];
+  const entry=k=>official.find(x=>x.key===k)?.value;
+  if(check.rule==='max')want='At most '+entry(check.ref);
+  if(check.rule==='min')want='At least '+entry(check.ref);
+  if(check.rule==='latest')want='No later than '+entry(check.ref);
+  if(check.rule==='time-window')want=entry(check.ref)+' to '+entry(check.ref+'-end');
+  c.answers[check.key]={kind:check.kind,reason:check.reason,found:check.found,want,correct:check.correct};
+ }
+ const roster=c.pages.pop();
+ for(const [i,p] of additions.entries())p.type+=' · '+String(i+8).padStart(2,'0');
+ roster.type='Outgoing cover · '+String(additions.length+8).padStart(2,'0');
+ c.pages.push(...additions,roster);
+ const policy=c.pages.find(p=>p.id==='safe');
+ policy.p[0]+=' Every annex that follows names the additional checks and which ledger or worksheet to use.';
+ policy.p[2]=policy.p[2].replace('the eight numbered source pages', 'all '+c.pages.length+' numbered source pages');
+ c.refs.push(op,control);
+ c.profile=profile;c.complexity=complexity;c.checks=checks.map(({found,correct,...check})=>check);
+ c.packet=makePacket(c.pages,n,complexity);
+ return c;
+}
 const routeFields=[['recipient','Recipient’s full name'],['team','Receiving department'],['building','Building / site'],['room','Room code'],['mailbox','Internal mailbox ID'],['channel','Routing network'],['copy','Copy to'],['subject','Subject / case reference']];
 const steps=['Sort & tidy','Read & mark','Write report','Scan & send'];
 function defaults(){return {next:5,active:1,queue:[1,2,3,4],cases:{},history:[],prefs:{focus:false,large:false,contrast:false,sound:false}}}
@@ -70,5 +255,5 @@ function audit(c,d){
 }
 function reportCheck(d){return ['findings','advice','follow'].filter(k=>!d.memo[k]?.trim()).concat(d.memo.outcome?[]:['outcome'])}
 function routeCheck(c,d){return routeFields.filter(([k])=>norm(d.route[k])!==norm(c.route[k])).map(([k])=>k)}
-return {categories,issueTypes,routeFields,steps,makeCase,defaults,initial,clean,audit,reportCheck,routeCheck};
+return {categories,issueTypes,routeFields,steps,makeCase,makePacket,profiles,defaults,initial,clean,audit,reportCheck,routeCheck};
 });

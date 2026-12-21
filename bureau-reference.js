@@ -15,16 +15,37 @@ const fields=[
  ['evidence','Required evidence','Copy the evidence condition from the register. A different label on the receipt describes what arrived.'],
  ['sourceNote','Evidence trail / source citation','Write which page and line you used to support a decision.']
 ];
+const extraFields=[
+ ['approvedSlot','Reserved slot code','Copy the reserved slot code from the Operations approval ledger.'],
+ ['authorizedKeeper','Authorized receiving officer','Copy the authorized receiving officer from the Custody & controls ledger.'],
+ ['layoutCode','Approved layout code','Copy the approved layout code, not the queue bay, from the Operations approval ledger.'],
+ ['feeSubtotal','Recalculated counter subtotal (petals)','On Fee credits & counter reconciliation, multiply fee-bearing entries by the rate, then subtract the credit.']
+];
+const expanded=c=>Array.isArray(c?.checks)&&c.checks.length>0;
+const fieldsFor=c=>expanded(c)?[...fields.slice(0,-1),...extraFields,fields.at(-1)]:fields;
 const groups=[['all','All verification lines'],['intake','Identity & dates'],['support','Evidence & capacity'],['finance','Finance & revision']];
+const annexGroups=[['operations','Scheduling & operations'],['custody','Custody, safety & controls']];
+const groupsFor=c=>expanded(c)?[...groups,...annexGroups]:groups;
+const timeValue=s=>{const m=/^(\d{2}):(\d{2})$/.exec(s);return m&&+m[1]<24&&+m[2]<60?+m[1]*60+(+m[2]):NaN;};
+const numberValue=s=>co(s)===''?NaN:amount(s);
+function computed(rule,inputs){
+ const [a,b,c]=inputs.map(numberValue);
+ return rule==='multiply-subtract'?a*b-c:a-b;
+}
 const label=(c,documents,k)=>documents.flatMap(p=>p.lines).find(l=>l.key===k)?.value??'';
 function values(c){
  const fromReg=k=>label(c,c.refs,k), fromFile=k=>label(c,c.pages,k);
  const total=amount(fromFile('budgetQty'))*amount(fromFile('fee'))+amount(fromFile('extras'))+amount(fromFile('vat'));
- return {legalName:fromReg('r-name'),officialRef:fromReg('r-id'),area:fromReg('r-area'),earliest:fromReg('r-from'),latest:fromReg('r-to'),capacity:fromReg('r-qty'),recomputed:total.toFixed(2),revision:fromReg('r-rev'),evidence:fromReg('r-proof')};
+ const base={legalName:fromReg('r-name'),officialRef:fromReg('r-id'),area:fromReg('r-area'),earliest:fromReg('r-from'),latest:fromReg('r-to'),capacity:fromReg('r-qty'),recomputed:total.toFixed(2),revision:fromReg('r-rev'),evidence:fromReg('r-proof')};
+ if(expanded(c)){
+  Object.assign(base,{approvedSlot:fromReg('r-ext-slot'),authorizedKeeper:fromReg('r-ext-keeper'),layoutCode:fromReg('r-ext-layout'),
+   feeSubtotal:computed('multiply-subtract',['ext-fee-count','ext-fee-rate','ext-credit-applied'].map(fromFile)).toFixed(2)});
+ }
+ return base;
 }
 function pairs(c){
  const v=values(c), f=k=>label(c,c.pages,k), rDate=parseDay(f('eventDate'));
- return [
+ const base=[
  ['name','intake','Applicant name',f('name'),v.legalName,co(f('name'))===co(v.legalName),'Application ↔ Register'],
  ['reference','intake','Register reference',f('reference'),v.officialRef,co(f('reference'))===co(v.officialRef),'Application ↔ Register'],
  ['eventDate','intake','Requested service date',f('eventDate'),v.earliest+' through '+v.latest,rDate>=parseDay(v.earliest)&&rDate<=parseDay(v.latest),'Application ↔ inclusive register dates'],
@@ -34,13 +55,35 @@ function pairs(c){
  ['total','finance','Declared estimate',f('total'),'✿ '+v.recomputed,amount(f('total'))===amount(v.recomputed),'Estimate worksheet lines 01–04 → declared total'],
  ['revision','finance','Transmittal revision',f('revision'),v.revision,co(f('revision'))===co(v.revision),'Transmittal ↔ Register'],
  ];
+ if(!expanded(c))return base;
+ const fromReg=k=>label(c,c.refs,k);
+ const finance=new Set(['ext-counter-total','ext-credit-code','ext-voucher','ext-stock-left']);
+ return base.concat(c.checks.map(check=>{
+  const {key,rule,ref,title,reference,inputs}=check;
+  const submitted=f(key), anchor=fromReg(ref), value=numberValue(submitted);
+  const group=finance.has(key)?'finance':reference==='Operations approval ledger'?'operations':'custody';
+  let expected=anchor,pass=co(submitted)===co(anchor);
+  if(rule==='max'){expected='Maximum '+anchor;pass=value<=numberValue(anchor);}
+  if(rule==='min'){expected='Minimum '+anchor;pass=value>=numberValue(anchor);}
+  if(rule==='latest'){expected='No later than '+anchor;pass=timeValue(submitted)<=timeValue(anchor);}
+  if(rule==='time-window'){
+   const end=fromReg(ref+'-end'),at=timeValue(submitted);
+   expected=anchor+' through '+end;pass=at>=timeValue(anchor)&&at<=timeValue(end);
+  }
+  if(inputs){
+   const answer=computed(rule,inputs.map(f));
+   expected=rule==='multiply-subtract'?'✿ '+answer.toFixed(2):String(answer);
+   pass=value===answer;
+  }
+  return [key,group,title,submitted,expected,pass,reference];
+ }));
 }
 function checkWorksheet(c,w={}){
  const expected=values(c), wrong=[],missing=[];
- for(const [k] of fields){
+ for(const [k] of fieldsFor(c)){
   const entered=w[k];if(!co(entered)){missing.push(k);continue}
   if(k==='sourceNote')continue;
-  const valid=k==='earliest'||k==='latest'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
+  const valid=k==='earliest'||k==='latest'?parseDay(entered)===parseDay(expected[k]):k==='capacity'||k==='recomputed'||k==='feeSubtotal'?amount(entered)===amount(expected[k]):co(entered)===co(expected[k]);
   if(!valid)wrong.push(k);
  }
  return {missing,wrong,ok:!missing.length&&!wrong.length}
@@ -55,5 +98,5 @@ function validInk(strokes){
  if(all.length<3||length<.19)return false;
  return Math.max(...all.map(x=>x[0]))-Math.min(...all.map(x=>x[0]))>=.05||Math.max(...all.map(x=>x[1]))-Math.min(...all.map(x=>x[1]))>=.17;
 }
-return {fields,groups,values,pairs,checkWorksheet,validInk};
+return {fields,fieldsFor,groups,groupsFor,values,pairs,checkWorksheet,validInk};
 });
