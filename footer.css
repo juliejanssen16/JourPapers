@@ -112,3 +112,12 @@
 }
 .jp-footer-creator-links .jp-footer-discord:hover {background:#624067;color:#fff}
 .contrast .jp-footer-creator-links .jp-footer-discord {background:#56315c;color:#fff;border-color:#56315c}
+
+.jp-footer-ai {
+ margin:0 clamp(.85rem,2.4vw,1.8rem) .9rem;
+ padding:.62rem .8rem;border:1px solid #e6bed5;border-radius:.72rem;
+ background:#fff7fb;color:#604056;font:400 .9rem/1.5 system-ui,sans-serif;
+ overflow-wrap:anywhere
+}
+.jp-footer-ai strong {font-weight:750;color:#54243e}
+.contrast .jp-footer-ai {background:white;color:#442438;border-color:#876379}
