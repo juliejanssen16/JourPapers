@@ -1,3 +1,2 @@
-// Public browser config only. Leave blank until the signed-in flow is verified.
-// Never add a Google client secret, Supabase secret/service-role key, or a token here.
-window.JP_ACCOUNT_CONFIG = Object.freeze({ url: '', publishableKey: '' });
+// Public browser configuration only. No secret keys belong here.
+window.JP_ACCOUNT_CONFIG = Object.freeze({url:'https://klwefsmhhxbfssdulslr.supabase.co',publishableKey:'sb_publishable_bnEP6JjuKNME_KyEjtcnyw_e7nOJFhl'});
