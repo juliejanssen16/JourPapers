@@ -1,0 +1,104 @@
+/* Screen layout only; the dossier’s print stylesheet is unchanged. */
+@media screen {
+  .mast-in nav,.stage-actions>*,
+  .route-fields>*,.verify-grid>*,.directory dl>div>*,.archive-report>div>*,
+  .jp-file-report dl>div>*,.jp-copy-sheet dl>div>*,.compare-row dl>div,
+  .jp-cab-file-options>*,.guide-glossary>*,.scanner-bar>*,.signature-header>* {
+    min-inline-size:0;
+  }
+  :is(.prime,.focus-mode) :is(input,textarea,select){max-inline-size:100%}
+  :is(.stage,.pin-card,.archive-card,.jp-file-copy,.jp-cab-file,.jp-guide,.routing-slip,.receipt) :is(h3,h4,p,dt,dd,small){overflow-wrap:anywhere}
+  :is(.pin-card,.jp-cab-file,.route-fields,.archive-card,.guide-index) :is(a,button,label){overflow-wrap:anywhere}
+  .scanner-bar,.case-head,.signature-header,.jp-cab-stack-heading{flex-wrap:wrap}
+  .scanner-bar strong{white-space:normal}
+  .jp-scroll-help,.jp-workbench-links{display:none}
+  .jp-workbench-links button{color:inherit}
+  .jp-guide [id^="guide-"]{scroll-margin-block-start:1rem}
+  dialog:not(.print-modal){
+    max-inline-size:calc(100% - 1rem);
+    max-block-size:calc(100vh - 1rem);
+    max-block-size:calc(100dvh - 1rem);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .dialog-head h2{min-inline-size:0;overflow-wrap:anywhere}
+  .dialog-head button{flex:none}
+  #jp-saving-dialog button,.jp-account-actions button{white-space:normal}
+  .bureau-paper>p,.jp-copy-sheet>p{max-inline-size:76ch}
+}
+@media screen and (min-width:701px) and (max-width:1180px){
+  .prime .desk-grid{grid-template-columns:minmax(9.4rem,.58fr) minmax(0,2.25fr)}
+  .prime .docket{grid-column:1;grid-row:1/3;position:static}
+  .prime .workbench{grid-column:2;grid-row:1}
+  .prime .ledger{grid-column:2;grid-row:2;position:static}
+}
+@media screen and (max-height:680px){
+  .prime .docket,.prime .ledger{position:static}
+  #modal[open]:not(.print-modal) .dialog-head{
+    position:sticky;inset-block-start:0;z-index:2;
+    padding-block:.25rem .4rem;background:inherit;background-color:#fff8fc;
+    box-shadow:0 1px 0 #e4c3d3;
+  }
+}
+@media screen and (max-width:1180px){
+  .jp-workbench-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;padding:0 .66rem .62rem}
+  .jp-workbench-links button{min-block-size:2.75rem;text-align:start;padding:.4rem .6rem}
+  .ledger>.jp-workbench-links{padding:.35rem .7rem .62rem}
+}
+@media screen and (max-width:760px){
+  .mast-in,.prime .mast-in{flex-direction:column;align-items:flex-start;padding-block:.55rem;gap:.52rem}
+  .mast-in>nav,.prime .mast-in>nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;inline-size:100%}
+  .prime .mast-in>nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .mast-in>nav button,.prime .mast-in>nav button{min-block-size:2.75rem;padding:.38rem .2rem;line-height:1.13;font-size:clamp(.77rem,2.7vw,.92rem);white-space:normal;overflow-wrap:anywhere}
+  :is(.prime,body:not(.prime)) :is(main,dialog) :is(input:not([type=checkbox]):not([type=range]):not([type=radio]),select,textarea){
+    font-size:1rem;min-block-size:2.75rem;max-inline-size:100%;
+  }
+  .prime :is(.step-nav button,.reader-tools .tiny,.scan-item-actions .tiny,.mark-line,.ink-controls button,.compare-row button,.pin-actions button,.docket .wide,.rail-foot .text-btn),
+  :is(.tabs button,.stamp-row button,.queue-item,.dialog-head button,.stage-actions button,.jp-account-actions button,#jp-saving-dialog button,.jp-footer-top){
+    min-block-size:2.75rem;min-inline-size:2.75rem;
+  }
+  .dialog-head button{inline-size:2.75rem}
+  dialog:not(.print-modal){padding:clamp(.75rem,2.7vw,1.35rem)}
+  .dialog-head h2{font-size:clamp(1.35rem,5vw,1.85rem)}
+  .jp-clock-actions{width:100%;justify-content:space-between}
+  .jp-clock-actions button{min-block-size:2.75rem;white-space:normal;text-align:start}
+  .jp-clock-label{white-space:normal}
+  .jp-footer-quick nav a,.jp-footer-quick nav button,.jp-footer-top{display:inline-flex;align-items:center;min-block-size:2.75rem}
+  .jp-guide a{padding-block:.35rem}
+  .guide-fold summary,.directory summary,.jp-file-report summary{min-block-size:2.75rem;align-content:center}
+}
+@media screen and (max-width:700px){
+  .jp-scroll-help{display:block;color:#734b62;font-size:.81rem;margin:.05rem .62rem .4rem}
+  .docket #docketList,#queue{scroll-snap-type:x proximity;overscroll-behavior-inline:contain;scroll-padding-inline:.5rem}
+  .tray-folder,.queue-item{scroll-snap-align:start}
+  .docket .tray-folder{flex-basis:clamp(8.7rem,46vw,11rem);min-block-size:3.25rem}
+  .prime .reader-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+  .prime .reader-tools select{grid-column:1/-1;width:100%}
+  .prime .reader-tools .tiny{white-space:normal}
+  .prime .stage-actions>*{max-inline-size:100%}
+  .prime .scan-item-actions{flex-wrap:wrap;justify-content:flex-end;column-gap:.22rem}
+  .prime .scan-item-actions .tiny{padding:.25rem .4rem}
+  .prime .ink-pad{height:clamp(9rem,39vw,11rem);max-height:none;touch-action:none}
+  .ink-controls{gap:.4rem}
+  .ink-controls [data-pen-status]{flex-basis:100%}
+  .prime .directory dl>div,.prime .archive-report>div,.jp-file-report dl>div,.jp-copy-sheet dl>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .prime .compare-row dt{letter-spacing:.025em;overflow-wrap:anywhere}
+  body:not(.prime) .duo{grid-template-columns:minmax(0,1fr)}
+  body:not(.prime) .duo .paper{padding:clamp(.7rem,2.5vw,1rem)}
+}
+@media screen and (max-width:390px){
+  .prime main,.prime .mast-in,.prime footer,body:not(.prime) main,body:not(.prime) .mast-in,body:not(.prime) footer{padding-inline:clamp(.5rem,3vw,.78rem)}
+  .prime .compare-row dl{grid-template-columns:minmax(0,1fr)}
+  .prime .compare-row dl>div{padding:.45rem .52rem}
+  .prime .compare-controls>*{flex:1 1 100%;width:100%}
+  .prime .compare-controls select{width:100%}
+  .prime .dossier-line{grid-template-columns:1rem minmax(0,1fr) auto;gap:.32rem}
+  .prime .dossier-line dt{overflow-wrap:anywhere}
+  .prime .dossier-line .mark-line{padding:.24rem .35rem;white-space:normal;max-inline-size:5.25rem}
+  .prime .scan-list li{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .prime .scan-item-actions{grid-column:2;justify-content:flex-start}
+  .prime .manual-toc{grid-template-columns:minmax(0,1fr)}
+  .prime .guide-sheet-demo,.prime .guide-compare{grid-template-columns:minmax(0,1fr)}
+  .prime .jp-cab-file-options{grid-template-columns:minmax(0,1fr)}
+  .jp-footer-quick nav{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.45rem}
+}

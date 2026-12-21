@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function read(fallback=G.defaults()){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return fallback}
-let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,audio;
+let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio;
 const R=window.JPRevisions,S=window.JPStationery,Cab=window.JPCabinet;
 const caseByN=n=>R.createCase(G,n,game);
 const current=()=>caseByN(game.active), docket=c=>{
@@ -34,7 +34,7 @@ function render(){
  if(view==='account'){window.JPAccount.render();return}
  if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
  const c=current(),d=docket(c);renderTray();
- $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?G.categories.find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="pill case-person">'+esc(c.nm)+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav>';
+ $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?G.categories.find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="pill case-person">'+esc(c.nm)+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="ledger">Jump to error log ('+Object.keys(d.pins).length+')</button></div>';
  renderScreen(c,d);renderLedger(c,d);
 }
 const esc=escape;
@@ -72,7 +72,7 @@ function scanner(c,d){
 }
 function renderLedger(c,d){
  const entries=Object.entries(d.pins);
- $('#ledgerPanel').innerHTML='<div class="rail-head"><div class="eyebrow">02 · AUDIT STRIP</div><h2>Error log <span class="count">'+entries.length+'</span></h2></div><p class="quiet ledger-intro">Mark the exact source line. Add a classification, severity, and your own note.</p><div class="pin-list">'+(entries.length?entries.map(([k,a],i)=>{const page=loc(c,k), row=page?.lines.find(r=>r.key===k);return '<article class="pin-card '+esc(a.severity)+'"><span class="eyebrow">E-'+String(i+1).padStart(2,'0')+' · '+esc(severity[a.severity])+'</span><h4>'+esc(row?.label??k)+'</h4><small>'+esc(G.issueTypes[a.type]??a.type)+' · '+esc(page?.name)+'</small>'+(a.note?'<p>'+esc(a.note)+'</p>':'')+'<div class="pin-actions"><button class="text-btn" data-jump="'+k+'">View source</button><button class="text-btn" data-mark="'+k+'">Edit</button><button class="text-btn" data-remove="'+k+'">Remove</button></div></article>'}).join(''):'<div class="ledger-empty"><span aria-hidden="true">⌑</span><strong>No marks yet</strong><p>Open the dossier reader and mark a line if it needs correction.</p></div>')+'</div><div class="ledger-legend"><span>❀ Your annotations</span><span>Not included until scanned</span></div>';
+ $('#ledgerPanel').innerHTML='<div class="rail-head"><div class="eyebrow">02 · AUDIT STRIP</div><h2>Error log <span class="count">'+entries.length+'</span></h2></div><p class="quiet ledger-intro">Mark the exact source line. Add a classification, severity, and your own note.</p><div class="pin-list">'+(entries.length?entries.map(([k,a],i)=>{const page=loc(c,k), row=page?.lines.find(r=>r.key===k);return '<article class="pin-card '+esc(a.severity)+'"><span class="eyebrow">E-'+String(i+1).padStart(2,'0')+' · '+esc(severity[a.severity])+'</span><h4>'+esc(row?.label??k)+'</h4><small>'+esc(G.issueTypes[a.type]??a.type)+' · '+esc(page?.name)+'</small>'+(a.note?'<p>'+esc(a.note)+'</p>':'')+'<div class="pin-actions"><button class="text-btn" data-jump="'+k+'">View source</button><button class="text-btn" data-mark="'+k+'">Edit</button><button class="text-btn" data-remove="'+k+'">Remove</button></div></article>'}).join(''):'<div class="ledger-empty"><span aria-hidden="true">⌑</span><strong>No marks yet</strong><p>Open the dossier reader and mark a line if it needs correction.</p></div>')+'</div><div class="ledger-legend"><span>❀ Your annotations</span><span>Not included until scanned</span></div><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="workbench">Back to case</button></div>';
 }
 function showAudit(c,z){
  const line=k=>{const p=loc(c,k);return p?.lines.find(l=>l.key===k)?.label??k};
@@ -140,6 +140,18 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const c=current(),d=docket(c);
  if(b.hasAttribute('data-close')){$('#modal').close();return}
+ if(b.dataset.screenJump){
+  if(b.dataset.screenJump==='ledger'){
+   screenJumpOrigin=b;
+   const dest=$('#ledgerPanel');
+   dest.setAttribute('tabindex','-1');
+   window.JPMotion.to(dest,'start',true);
+  }else{
+   const dest=screenJumpOrigin?.isConnected?screenJumpOrigin:$('#workbench');
+   window.JPMotion.to(dest,'center',true);
+  }
+  return;
+ }
  if(b.id==='navGuide'){setView('guide');return}
  if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){setView('desk');return}
  if(b.id==='navArchive'||b.id==='receiptArchive'){if($('#modal').open)$('#modal').close();setView('archive');return}
@@ -241,7 +253,7 @@ function paintPads(d){
    function begin(v){const ss=d.signatures[k]??(d.signatures[k]=[]);if(ss.length>=32)return;st.stroke=[v];ss.push(st.stroke);d.scan=null;redrawPad(p,d,k)}
    function append(v){if(!st.stroke||st.stroke.length>=320)return;const q=st.stroke.at(-1),dist=Math.hypot(v[0]-q[0],v[1]-q[1]);if(dist<.003)return;if(dist>.09&&st.stroke.length<319)st.stroke.push([(q[0]+v[0])/2,(q[1]+v[1])/2]);st.stroke.push(v);redrawPad(p,d,k)}
    function end(){st.stroke=null;st.pointer=null;updateInkStatus(d);save()}
-   p.addEventListener('pointerdown',e=>{if(e.button!==0||st.pointer!==null)return;p.focus();e.preventDefault();st.keyboard=false;st.pointer=e.pointerId;p.setPointerCapture?.(e.pointerId);begin(point(e))});
+   p.addEventListener('pointerdown',e=>{if(e.button!==0||st.pointer!==null)return;p.focus({preventScroll:true});e.preventDefault();st.keyboard=false;st.pointer=e.pointerId;p.setPointerCapture?.(e.pointerId);begin(point(e))});
    p.addEventListener('pointermove',e=>{if(st.pointer===e.pointerId)append(point(e))});
    p.addEventListener('pointerup',e=>{if(st.pointer===e.pointerId){append(point(e));end()}});
    for(const event of ['pointercancel','lostpointercapture'])p.addEventListener(event,e=>{if(st.pointer===e.pointerId)end()});
