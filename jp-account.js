@@ -2,9 +2,10 @@
   'use strict';
   const core=window.JPAccountCore, cfg=window.JP_ACCOUNT_CONFIG;
   const on=core.configured(cfg), table='jourpapers_cloud_saves', tokenKey='jp-google-session-v1';
+  const CHECKPOINT_MS=60_000;
   const $=s=>document.querySelector(s);
   let client, sdk, user=null, row=null, mode=false, version=0, game=null, clock=[], dirty=false, busy=false;
-  let ready=false, conflict=false, generation=0, saving=null, queued=null, readGuest=null, notice='';
+  let ready=false, conflict=false, generation=0, saving=null, queued=null, checkpointTimer=null, readGuest=null, notice='';
 
   function bridge(read){readGuest=read}
   function emit(){
@@ -14,6 +15,13 @@
   }
   function status(msg){notice=msg;const l=$('#jp-account-status');if(l)l.textContent=msg;const f=$('#saveMessage');if(f&&mode)f.textContent=msg;}
   const canPlay=()=>mode&&!conflict;
+
+  function cloudCheckpoint(){
+    if(!canPlay()||!user)return;
+    window.JPPlayClock?.flush?.();
+    // flush() skips unchanged saves and shares a single in-flight write.
+    return flush();
+  }
   function header(){const e=$('#navAccount');if(e)e.textContent=mode?'Account · Cloud':'Account';}
 
   function render(){
@@ -28,7 +36,7 @@
       !ready?'<button class="secondary" data-account-action="check">Check for a cloud save</button>':
       row?'<button class="primary" data-account-action="resume">Resume cloud save</button><button class="secondary" data-account-action="guest">Stay at guest desk</button><button class="text-btn" data-account-action="signout">Sign out</button>':
       '<button class="primary" data-account-action="start">Start a fresh cloud save</button><button class="secondary" data-account-action="import">Import my guest progress…</button><button class="text-btn" data-account-action="signout">Sign out</button>';
-    root.innerHTML='<section class="panel jp-account-panel"><div class="rail-head"><div class="eyebrow">OPTIONAL DESK ACCOUNT</div><h2>Cloud saves</h2></div><div class="jp-account-body"><span class="pill">'+(mode?'Cloud desk active':user?'Signed in with Google':'Guest desk active')+'</span><p>Keep playing as a guest or use Google to save your desk privately across devices. Signing in doesn’t upload a guest save.</p><p class="quiet">If you start or import a cloud save, JourPapers stores your cases, notes, settings, and playtime in your account. Drawn signatures and clerk names stay out of cloud saves. Use fictional details in case notes.</p><div class="stage-actions jp-account-actions">'+actions+'</div><p id="jp-account-status" role="status" class="quiet"></p><p class="quiet">Signing in uses a session saved in this tab, separate from the Browser saving option. The Original desk stays guest-only.</p></div></section>';
+    root.innerHTML='<section class="panel jp-account-panel"><div class="rail-head"><div class="eyebrow">OPTIONAL DESK ACCOUNT</div><h2>Cloud saves</h2></div><div class="jp-account-body"><span class="pill">'+(mode?'Cloud desk active':user?'Signed in with Google':'Guest desk active')+'</span><p>Keep playing as a guest or use Google to save your desk privately across devices. Signing in doesn’t upload a guest save.</p><p class="quiet">If you start or import a cloud save, JourPapers stores your cases, notes, settings, and playtime in your account. Drawn signatures and clerk names stay out of cloud saves. Use fictional details in case notes.</p>'+(mode?'<p class="quiet">'+(conflict?'Cloud autosave is paused until you resolve the save conflict.':'Cloud autosave is on. Changes save as you play, with a backup check about once a minute while the game is open.')+'</p>':'')+'<div class="stage-actions jp-account-actions">'+actions+'</div><p id="jp-account-status" role="status" class="quiet"></p><p class="quiet">Signing in uses a session saved in this tab, separate from the Browser saving option. The Original desk stays guest-only.</p></div></section>';
     status(notice);
     syncButtons();
   }
@@ -80,10 +88,12 @@
   function changeTime(next){if(!mode)return;const m=core.mergeClock(clock,next);if(JSON.stringify(m)!==JSON.stringify(clock)){clock=m;dirty=true;schedule();}}
   function initCloud(data, v){
     game=data.game;clock=data.intervals;version=v;mode=true;dirty=false;conflict=false;generation++;
+    if(checkpointTimer===null)checkpointTimer=setInterval(()=>void cloudCheckpoint(),CHECKPOINT_MS);
     status('Cloud save ready.');emit();startButton();
   }
   function leaveLocal(){
-    if(queued)clearTimeout(queued);queued=null;
+    if(queued!==null)clearTimeout(queued);queued=null;
+    if(checkpointTimer!==null)clearInterval(checkpointTimer);checkpointTimer=null;
     mode=false;conflict=false;dirty=false;game=null;clock=[];generation++;emit();
   }
   async function initializeEmpty(importing){
@@ -121,7 +131,7 @@
         version=data.version;row=data;
         status('Cloud save up to date.');if(dirty)schedule();return true;
       }catch(e){
-        if(at===generation){dirty=true;status(e.message==='This desk is too large to save to the cloud.'?e.message:'Cloud save paused. Keep this tab open and try Save to cloud now.');}
+        if(at===generation){dirty=true;status(e.message==='This desk is too large to save to the cloud.'?e.message:'Cloud save couldn’t connect. Keep this tab open; it will retry automatically. You can also choose Save to cloud now.');}
         return false;
       }
     })();
@@ -143,7 +153,7 @@
       if(key==='resume'){const next=await readCloud();if(next)initCloud(core.bundle(next.payload),next.version);}
       if(key==='start')await initializeEmpty(false);
       if(key==='import'&&window.confirm('Copy your guest cases, reports, annotations, stationery, and playtime into this cloud account? Your browser save stays separate. Drawn signatures and clerk names are excluded.'))await initializeEmpty(true);
-      if(key==='save'){window.JPPlayClock?.flush?.();await flush();}
+      if(key==='save')await cloudCheckpoint();
       if(key==='leave'&&await syncBeforeLeaving()){leaveLocal();status('Guest desk restored.');}
       if(key==='signout'&&await syncBeforeLeaving()){
         const x=await getClient(),result=await x.auth.signOut({scope:'local'});
@@ -164,7 +174,8 @@
   }
   document.addEventListener('click',e=>{const b=e.target.closest('button[data-account-action]');if(b)void act(b.dataset.accountAction);});
   window.addEventListener('online',()=>{if(canPlay()&&dirty)schedule();});
-  window.addEventListener('beforeunload',e=>{if(mode&&dirty){e.preventDefault();e.returnValue='';}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void cloudCheckpoint();});
+  window.addEventListener('beforeunload',e=>{if(mode&&(dirty||saving)){e.preventDefault();e.returnValue='';}});
   window.JPAccount={isCloudMode:()=>mode,bridge,render,changeGame,changeTime,mayEdit:()=>!conflict};
   async function boot(){
     if(!on)return;
