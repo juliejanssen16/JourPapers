@@ -69,8 +69,8 @@ function openModal(title,body){
 }
 function handbook(){openModal('Desk handbook','<p>Welcome to Petalbrook. You start in the parks office, then help the post office, library and market.</p><dl class="handbook"><dt>Read</dt><dd>Open the application and its registry entry, or use Compare to see both.</dd><dt>Mark</dt><dd>Tick a box only when a rule is broken. For a clean form, leave all six boxes blank.</dd><dt>Check and file</dt><dd>Use Approve for paperwork with no issues or Return for paperwork with any issue. Check your choices first, then file when verified. A mistake just gives you another try.</dd><dt>Take a break</dt><dd>There’s no timer. Your draft, notes and progress save in this browser.</dd></dl><p><strong>Shortcuts:</strong> <kbd>1</kbd> Application · <kbd>2</kbd> Registry · <kbd>3</kbd> Compare · <kbd>[</kbd> Approve · <kbd>]</kbd> Return. The document tabs also support arrow keys.</p>')}
 function settings(){openModal('Desk settings','<div class="settings-grid">'+[['sound','Stamp sound','A soft tap when stamping or filing. Off by default.'],['focus','Focus mode','Hide the illustrated header and pocket guide.'],['contrast','Stronger contrast','Darker text and borders.'],['large','Larger text','Increase reading size and document labels.'],['keys','Keyboard shortcuts','Use the number and bracket keys to switch documents or choose stamps.']].map(([k,title,desc])=>'<label><input type="checkbox" data-pref="'+k+'" '+(state.prefs[k]?'checked':'')+'><span><strong>'+title+'</strong><small>'+desc+'</small></span></label>').join('')+'</div><button class="secondary" id="resetAsk">Reset progress…</button>')}
-function setView(v){view=v;render();$('#'+v).focus();window.scrollTo(0,0)}
-function setDoc(k,focus=false){doc=k;renderDesk();if(focus)$('#tab-'+k)?.focus();announce(k==='form'?'Application shown':k==='ref'?'Registry shown':'Comparison shown')}
+function setView(v){const changed=view!==v;view=v;render();const pane=$('#'+v);if(changed)window.JPMotion.reveal(pane);window.JPMotion.top(pane)}
+function setDoc(k,focus=false){const changed=doc!==k;doc=k;renderDesk();if(changed)window.JPMotion.reveal($('#document'),'paper');if(focus)window.JPMotion.to($('#tab-'+k),'nearest',true);announce(k==='form'?'Application shown':k==='ref'?'Registry shown':'Comparison shown')}
 function setStamp(k){const c=current(),d=draft(c);if(state.index>=6||state.reviews[c.key]?.correct)return;d.stamp=k;feedbackKey='';save();sound();renderDesk();$('.stamp[data-value="'+k+'"]')?.focus();announce(stampName(k)+' stamp selected')}
 function check(){
  if(state.index>=6)return;
@@ -78,7 +78,7 @@ function check(){
  if(state.reviews[c.key]?.correct){file();return}
  const grade=JP.grade(c,d.stamp,d.marks), old=state.reviews[c.key];
  state.reviews[c.key]={grade,correct:grade.correct,tries:(old?.tries??0)+1,stamp:d.stamp};
- feedbackKey=c.key;save();renderDesk();$('#review')?.focus();announce(grade.correct?'Ready to file.':'Review the supervisor’s notes.');
+ feedbackKey=c.key;save();renderDesk();window.JPMotion.reveal($('#review'));window.JPMotion.to($('#review'),'nearest',true);announce(grade.correct?'Ready to file.':'Review the supervisor’s notes.');
 }
 function file(){
  if(state.index>=6)return;
@@ -86,7 +86,7 @@ function file(){
  state.streak=a.tries===1?state.streak+1:0;state.best=Math.max(state.streak,state.best);
  state.log.push({key:c.key,shift:c.shift,stamp:d.stamp,issues:a.grade.expected,tries:a.tries,note:d.note});
  delete state.drafts[c.key];delete state.reviews[c.key];
- state.index++;doc='form';hintKey='';feedbackKey='';sound();save();render();const e=state.index<6?$('#tab-form'):$('#shiftEnd');e?.focus();announce(c.number+' filed. '+(state.index===6?'Tray complete.':'Next case ready.'));
+ state.index++;doc='form';hintKey='';feedbackKey='';sound();save();render();const e=state.index<6?$('#tab-form'):$('#shiftEnd');window.JPMotion.reveal($('#work .panel'));window.JPMotion.to(e,'nearest',true);announce(c.number+' filed. '+(state.index===6?'Tray complete.':'Next case ready.'));
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a.brand');if(!b)return;
@@ -103,7 +103,7 @@ document.addEventListener('click',e=>{
  if(b.id==='hintButton'){hintKey=hintKey===current().key?'':current().key;renderDesk();$('#hintButton')?.focus();return}
  if(b.id==='revise'){$('.checklist input')?.focus();return}
  if(b.dataset.queue!==undefined){const i=Number(b.dataset.queue);if(i<state.index){setView('archive');return}if(i===state.index){$('#tab-'+doc)?.focus();return}announce('This form will open after the current case is filed.');return}
- if(b.id==='nextShift'){state.shift++;state.index=0;doc='form';feedbackKey='';hintKey='';save();render();$('#tab-form')?.focus();announce('Shift '+(state.shift+1)+' opened.');return}
+ if(b.id==='nextShift'){state.shift++;state.index=0;doc='form';feedbackKey='';hintKey='';save();render();window.JPMotion.reveal($('#work .panel'));window.JPMotion.to($('#tab-form'),'nearest',true);announce('Shift '+(state.shift+1)+' opened.');return}
  if(b.id==='resetAsk'){openModal('Start fresh?','<p>This clears your filed cases, notes, badges and settings in this browser. You cannot undo it.</p><div class="review-actions"><button class="secondary" id="cancelReset">Keep my progress</button><button class="primary" id="confirmReset">Reset everything</button></div>');$('#cancelReset')?.focus();return}
  if(b.id==='cancelReset'){settings();return}
  if(b.id==='confirmReset'){state=JP.defaults();doc='form';feedbackKey='';hintKey='';archiveFilter='all';save();$('#modal').close();setView('desk');announce('Progress reset.')}

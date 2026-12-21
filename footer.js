@@ -6,6 +6,7 @@
     const top=document.querySelector('#jp-top .brand');
     if(!top||typeof window.scrollTo!=='function')return;
     e.preventDefault();
+    if(window.JPMotion){window.JPMotion.top(top);return;}
     top.focus({preventScroll:true});
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({top:0,behavior:reduced?'instant':'smooth'});
@@ -18,6 +19,7 @@
     const button=document.getElementById('jp-saving-toggle');
     if(!button)return;
     e.preventDefault();
+    if(window.JPMotion){window.JPMotion.to(button,'center',true);return;}
     button.focus({preventScroll:true});
     button.scrollIntoView({block:'center'});
   });

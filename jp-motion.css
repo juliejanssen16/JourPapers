@@ -1,0 +1,24 @@
+/* Modal motion is only decorative; native dialog focus and Escape work immediately. */
+@media (prefers-reduced-motion:no-preference){
+  @supports (transition-behavior: allow-discrete){
+    body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal){
+      opacity:0;
+      transform:translateY(5px);
+      transition:opacity .22s ease, transform .28s cubic-bezier(.22,.71,.24,1), display .28s allow-discrete, overlay .28s allow-discrete;
+    }
+    body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)[open]{opacity:1;transform:none}
+    body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)::backdrop{
+      background-color:transparent;
+      transition:background-color .24s ease, display .28s allow-discrete, overlay .28s allow-discrete;
+    }
+    body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)[open]::backdrop{background-color:#44223578}
+    @starting-style{
+      body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)[open]{opacity:0;transform:translateY(5px)}
+      body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)[open]::backdrop{background-color:transparent}
+    }
+  }
+  @supports not (transition-behavior: allow-discrete){
+    body:not(.focus-mode):not(.focus-bureau) #modal:not(.print-modal)[open]{animation:jp-modal-arrive .26s cubic-bezier(.22,.71,.24,1) both}
+    @keyframes jp-modal-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  }
+}

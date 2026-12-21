@@ -63,8 +63,6 @@
         {transform:'translateY(-3px) rotate(-8deg)',offset:.44},
         {transform:'translateY(0) rotate(0)'}
       ],{duration:420});
-    } else if (button.matches('[data-step], #compareOpen, #compareClose, [data-page]')) {
-      settle(el('#screen .stage'),4,345);
     } else if (button.id === 'loadScanner' && el('.scan-ready')) {
       const slot=el('.scanner-slot');
       animate(el('.scanner-sheet'),[
@@ -85,7 +83,6 @@
     }
   });
   document.addEventListener('change',event=>{
-    if(event.target.id==='docPage')settle(el('.bureau-paper'),4,390,5);
     if(document.body?.classList.contains('focus-bureau'))for(const run of active)run.cancel();
   });
   document.addEventListener('submit', event=>{

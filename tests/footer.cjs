@@ -6,7 +6,7 @@ const root = fs.existsSync(path.resolve(__dirname,'../dist/footer.js')) ? '../di
 const read = f => fs.readFileSync(path.resolve(__dirname,root,f),'utf8');
 for (const name of ['index.html','classic.html']) {
   assert.match(read(name), /class="jp-footer-top" href="#jp-top"/);
-  assert.match(read(name), /src="footer\.js\?v=smooth-top-1"/);
+  assert.match(read(name), /src="footer\.js\?v=smooth-top-1(?:&motion=glide-1)?"/);
 }
 for (const reduced of [false,true]) {
   const calls = [];
