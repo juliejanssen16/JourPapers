@@ -119,7 +119,7 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The '+c.pages.length+' source sheets and desk references. Solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){const c=current(),d=docket(c);d.step=s;notice='';save();render();window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to($('#stageTitle'),'nearest',true);announce(stages[s]);}
-function setView(v){const changed=view!==v;view=v;notice='';render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function setView(v){const changed=view!==v;view=v;notice='';if(v!=='guide'&&location.hash.startsWith('#guide-'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const worksheetFields=c=>B.fieldsFor?.(c)??B.fields;
 function validatePrep(c,d){
@@ -407,3 +407,14 @@ window.addEventListener('jp-saving-change',e=>{
  save(!e.detail.external);
 });
 render();save();
+function openGuideAnchor(){
+ const hash=location.hash.slice(1);
+ if(!/^guide-[a-z-]+$/.test(hash))return;
+ const target=document.getElementById(hash);
+ if(!target||!$('#guideView').contains(target))return;
+ if(view!=='guide')setView('guide');
+ target.tabIndex=-1;
+ window.JPMotion.to(target,'start',true);
+}
+if(location.hash.startsWith('#guide-'))openGuideAnchor();
+window.addEventListener('popstate',openGuideAnchor);

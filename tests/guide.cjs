@@ -10,7 +10,23 @@ assert.deepEqual(Array.from(nav.matchAll(/<button id="([^"]+)"/g),x=>x[1]).slice
 assert.match(guide, /id="guideView"[^>]+hidden[^>]+tabindex="-1"/);
 const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
 const anchors = [...guide.matchAll(/href="#([^"]+)"/g)].map(x=>x[1]);
-assert.equal(anchors.length,11);
+assert.equal(new Set(anchors).size,15);
+assert.equal(anchors.length,18);
+for(const [id,copy] of [
+ ['guide-closeout',/See an example reconciliation note/],
+ ['guide-final-records',/Leave as draft/],
+ ['guide-retrieval',/Select this version for retrieval/],
+ ['guide-circulars',/intake day is day zero/i],
+ ['guide-redaction',/Download text copy/],
+]) {
+ assert.ok(anchors.includes(id));
+ const body=guide.split('id="'+id+'"')[1].split('</article>')[0];
+ assert.match(body,copy);
+ assert.match(body,/<figure/);
+ assert.match(body,/<figcaption/);
+}
+assert.match(read('prime.js'),/function openGuideAnchor/);
+assert.match(read('jp-motion.js'),/guide-shortcuts/);
 assert.ok(anchors.includes('guide-specialists'));
 assert.ok(anchors.includes('guide-closeout'));
 assert.ok(anchors.includes('guide-expansion'));

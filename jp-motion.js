@@ -30,7 +30,7 @@
   document.addEventListener('change',e=>{if(e.target.matches?.('[data-pref="focus"],[data-setting="focus"]'))queueMicrotask(stopIfQuiet);});
   document.addEventListener('click',e=>{
     if(e.defaultPrevented||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
-    const a=e.target.closest?.('.guide-index a[href^="#guide-"]');
+    const a=e.target.closest?.(':is(.guide-index,.guide-shortcuts) a[href^="#guide-"]');
     const hash=a?.getAttribute('href');
     if(!hash)return;
     const node=document.getElementById(hash.slice(1));
