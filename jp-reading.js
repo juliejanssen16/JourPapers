@@ -81,7 +81,7 @@ function render(){
 }
 function open(b){
  if(dialog.open)return;
- returnTo=b;
+ returnTo=b.closest('#jp-accessibility-options')?(document.getElementById('jp-accessibility-toggle')??b):b;
  items=getPaper();
  const fingerprint=JSON.stringify(items);
  if(fingerprint!==lastText){lastText=fingerprint;position=0;}

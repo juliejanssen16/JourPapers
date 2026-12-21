@@ -93,7 +93,7 @@ function sync(){
 }
 function opening(b){
  if(dialog.open)return;
- trigger=b;
+ trigger=b.closest('#jp-accessibility-options')?(document.getElementById('jp-accessibility-toggle')??b):b;
  dialog.showModal();
  by('jp-number-close').focus({preventScroll:true});
 }

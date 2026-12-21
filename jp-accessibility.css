@@ -1,0 +1,28 @@
+@media screen{
+  .jp-accessibility{position:relative;min-inline-size:0}
+  .mast-in nav #jp-accessibility-toggle{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.22rem .35rem;
+    inline-size:100%;min-block-size:2.75rem;line-height:1.13;
+  }
+  #jp-accessibility-toggle svg{flex:none}
+  #jp-accessibility-toggle span{overflow-wrap:anywhere;min-inline-size:0}
+  #jp-accessibility-toggle[aria-expanded=true]{background:var(--rose,#f7dce5);color:var(--ink,#4e2639)}
+  #jp-accessibility-options{
+    position:absolute;z-index:5;inset-block-start:calc(100% + .35rem);inset-inline-end:0;
+    min-inline-size:10.5rem;padding:.38rem;background:var(--paper,#fffdf9);color:var(--ink,#4e2639);
+    border:1px solid var(--line,#e7cbd6);border-radius:.85rem;box-shadow:0 .45rem 1.15rem #4e263926;
+  }
+  #jp-accessibility-options[hidden]{display:none}
+  .mast-in nav #jp-accessibility-options button{
+    display:block;inline-size:100%;min-block-size:2.75rem;padding:.55rem .7rem;
+    text-align:start;white-space:normal;
+  }
+  .mast-in nav #jp-accessibility-options button:hover{background:var(--rose,#f7dce5)}
+  .contrast #jp-accessibility-options{border-color:currentColor}
+  @media(max-width:760px){
+    .mast-in>nav{position:relative}
+    .jp-accessibility{position:static}
+    #jp-accessibility-options{inset-inline:.12rem;min-inline-size:0}
+  }
+  @media(min-width:480px) and (max-width:760px){.prime .mast-in>nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+}
