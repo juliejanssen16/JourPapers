@@ -13,7 +13,7 @@ assert.match(html,/value="circulars">Office Circulars/);
 assert.match(app,/Retrieval\.render\(game,caseByN\)/);
 assert.match(app,/Retrieval\.archiveAction\(game,e,caseByN\)/);
 assert.match(app,/Redaction\.render\(game\)/);
-assert.match(app,/c\.circulars&&!d\.memo\.policy\?\.trim/);
+assert.match(app,/\(c\.circulars\|\|c\.diagnostic\)&&!d\.memo\.policy\?\.trim/);
 assert.match(app,/c\.linked\|\|c\.circulars/);
 assert.match(app,/\?\['policy'\]:\[\]/);
 console.log('Archive entry points, separate Redaction Desk view, and Circulars memo reporting are wired.');

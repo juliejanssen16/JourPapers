@@ -1,0 +1,321 @@
+(function(root,factory){
+ const moduleApi=factory();
+ if(typeof module==='object'&&module.exports)module.exports=moduleApi;
+ else {
+  root.JPDiagnostic=moduleApi;
+  moduleApi.install(root.JPrime,root.BureauRef);
+ }
+})(globalThis,function(){
+'use strict';
+
+const profile='diagnostic';
+const line=(key,label,value)=>({key,label,value:String(value)});
+const norm=s=>String(s??'').trim().replace(/\s+/g,' ').toLowerCase();
+const groups=[
+ ['all','All verification lines'],['intake','Identity, referral & intake'],['consent','Consent & copy permissions'],
+ ['interviews','Interview record integrity'],['exercises','Fictional exercise forms'],['provenance','Evidence & custody'],
+ ['closure','Specialist notation & case status']
+];
+const worksheet=[
+ ['dxClient','Registered fictional client','Copy the exact name from the Assessment intake register.'],
+ ['dxRef','Active assessment referral','Copy the approved referral key, not the label on the submission.'],
+ ['dxTrack','Registered assessment stream','Copy the exact administrative stream name from the Assessment intake register.'],
+ ['dxConsent','Active signed consent version','Use the Signed permissions record. Include the version prefix.'],
+ ['dxPermission','Authorized copy scope','Copy the approved scope, not the transmittal claim or an old request.'],
+ ['dxInterview','Active interview source','Copy the authenticated interview ID from the Interview source register.'],
+ ['dxTranscript','Verified interview revision','Record the active revision, not the earlier transcript stamp.'],
+ ['dxForm','Current exercise form edition','Use the signed catalog, not a training sheet. This is a made-up game exercise.'],
+ ['dxTotal','Reconciled archive points','Add the Petrichor tile codes shown on the exercise worksheet with the printed game weights. These are storage tags, not scores for a person.'],
+ ['dxEnvelope','Verified evidence envelope','Copy the sealed evidence envelope ID from the Evidence chain register.'],
+ ['dxProvenance','Active evidence source','Copy the source marker from the current Evidence chain register.'],
+ ['dxImpression','Filed specialist note ID','Use the Signed specialist outcome record. It records a fictional filing decision only.'],
+ ['dxSignoff','Specialist countersignature','Copy the registered sign-off token, not a clerk name, sample, or your own signature.'],
+ ['dxHold','Release lane after checks','Copy the authorized internal lane from the signed outcome; it is not medical advice.'],
+ ['sourceNote','Evidence trail / source citation','Name the source documents and at least one pair of boxes you compared. Do not enter real information.']
+];
+const worksheetKeys={
+ dxClient:'dx-r-client',dxRef:'dx-r-ref',dxTrack:'dx-r-track',dxConsent:'dx-r-consent',
+ dxPermission:'dx-r-permission',dxInterview:'dx-r-session',dxTranscript:'dx-r-transcript',
+ dxForm:'dx-r-form',dxEnvelope:'dx-r-envelope',dxProvenance:'dx-r-source',
+ dxImpression:'dx-r-notice',dxSignoff:'dx-r-sign',dxHold:'dx-r-lane'
+};
+const find=(docs,key)=>docs.flatMap(p=>p.lines).find(l=>l.key===key)?.value??'';
+function values(c){
+ const v=Object.fromEntries(Object.entries(worksheetKeys).map(([field,key])=>[field,find(c.refs,key)]));
+ v.dxTotal=String(reconciled(c.pages));
+ return v;
+}
+function reconciled(pages){
+ return ['rose','leaf','star'].reduce((sum,k)=>sum+Number(find(pages,'dx-'+k))*Number(find(pages,'dx-'+k+'-weight')),0);
+}
+function pairs(c){
+ const v=values(c);
+ return c.checks.map(({key,group,title,ref,reference})=>{
+  const submitted=find(c.pages,key), expected=ref==='@points'?v.dxTotal:find(c.refs,ref);
+  return [key,group,title,submitted,expected,norm(submitted)===norm(expected),reference];
+ });
+}
+function checkWorksheet(c,w={}){
+ const expected=values(c), missing=[],wrong=[];
+ for(const [key] of worksheet){
+  const entered=norm(w[key]);
+  if(!entered){missing.push(key);continue;}
+  if(key!=='sourceNote'&&entered!==norm(expected[key]))wrong.push(key);
+ }
+ return {missing,wrong,ok:!missing.length&&!wrong.length};
+}
+
+function makeCase(G,n,baseMake){
+ const base=baseMake(n), id='DX-'+String(n).padStart(6,'0');
+ let s=(Math.imul(n>>>0,2654435761)^Math.floor(n/4294967296)^0xdb64371e)>>>0;
+ const draw=k=>{s^=s<<13;s^=s>>>17;s^=s<<5;return (s>>>0)%k;};
+ const pick=arr=>arr[draw(arr.length)];
+ const token=p=>p+'-'+(10000+draw(90000));
+ const stamp=(h,m)=>String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+ const received='2028-'+String(1+draw(12)).padStart(2,'0')+'-'+String(1+draw(24)).padStart(2,'0');
+ const startHour=9+draw(5), startMinute=5*draw(6), sessionTime=stamp(startHour,startMinute);
+ const second=stamp(startHour,startMinute+20);
+ const refs=[], pages=[], checks=[], answers={}, specs=[];
+ const rf=token('RF'), covered=pick(['Intake verification','Prior-file reconciliation','Specialist second-read','Transfer assessment record']);
+ const sender=pick(['Rosa Tavares','Anika Vermeer','Nia Okafor','Ari Hassan','Mina Jung']);
+ const reviewer=pick(['Samira Patel','Linh Mori','Ingrid Park','Tariq Keita','Noa Laurent']);
+ const secondReviewer=pick(['Mara Kaya','Aya Tanaka','Noor Mahmoud','Marisol Diaz','Ellis Lee']);
+ const consent=2+draw(5), transcript=2+draw(5), edition=3+draw(5), rev=2+draw(5);
+ const scope=pick(['Named internal team only','Assessment office and records clerk only','Assessment office only']);
+ const lane=pick(['Internal assessment filing','Specialist review queue','Restricted records indexing']);
+ const session=token('IV'), evidence=token('ENV'), evidenceSource=token('SRC'), notice=token('SN');
+ const signature=token('SIG'), receipt=token('IN'), batch=token('Q'), checksum=token('SEAL'), worksheetId=token('PEX');
+ const speaker=pick(['Appointment coordinator','Session registrar','Assessment recorder']);
+ const signedDate=received;
+ const rose=2+draw(6), leaf=2+draw(5), star=1+draw(4), wide=2+draw(3), points=rose+2*leaf+wide*star;
+ const applicant=base.nm;
+ const cat={key:'post',name:'Referral Intake',icon:'▣',code:'RI',caseType:'Fictional diagnostic assessment dossier',unit:'pages',
+  place:'Petalbrook Assessment Annex',officer:reviewer,desk:'Referral Intake',room:'DX-'+(20+draw(40)),mailbox:token('RI'),channel:'Restricted Records Loop'};
+ const event=pick(['Fictional assessment packet review','Diagnostic records intake audit','Fictional assessment file reconciliation','Specialist assessment file intake']);
+ const context='This is an opt-in fictional diagnostic assessment file for '+applicant+'. Route it to Referral Intake, then check whether the records are complete. You are reviewing paperwork, not making a diagnosis.';
+ const coverBatch=batch+' / '+received;
+ function page(pageId,name,intro,p,lines){
+  pages.push({id:pageId,name,type:'Diagnostic dossier · '+String(pages.length+1).padStart(2,'0'),intro,p,lines});
+ }
+ function ref(refId,folder,name,intro,p,lines){
+  refs.push({id:refId,folder,name,type:'Signed reference · retain at desk',intro,p,lines});
+ }
+ function verify(key,group,title,reference,refKey,good,bad,kind,reason){
+  const cell=line(key,title,good);
+  specs.push({cell,good:String(good),bad:String(bad),kind,reason});
+  checks.push({key,group,title,reference,ref:refKey,reason,rule:'exact',
+   ...(refKey==='@points'?{inputs:['dx-rose','dx-leaf','dx-star','dx-rose-weight','dx-leaf-weight','dx-star-weight']}:{})});
+  return cell;
+ }
+ const I='intake',C='consent',T='interviews',X='exercises',E='provenance',S='closure';
+ const IR='Assessment intake register',CP='Signed permissions record',TR='Interview source register',
+  EX='Petrichor exercise catalog',ER='Evidence chain register',SR='Signed specialist outcome record';
+ const draftScope='Release to all listed contacts';
+ page('cover','Assessment file cover & reception slip',
+  'The evaluation office sent an assembled folder through its restricted internal queue. The client, office, documents, and any named exercise are invented for this game.',
+  ['The service field is for sorting. It does not say whether a condition is present or whether the specialist has finished. The intake register, not the outer jacket, controls the formal referral.',
+   'Read in packet order after removing duplicate or blank scans. Every signed reference remains at your desk; only the corrected packet and your own fictional review travel with the scanner.'],
+  [line('packetID','Dossier number',id),line('dx-service','Requested service',cat.caseType),line('dx-batch','Reception batch',coverBatch),
+   line('dx-queue','Incoming tray','Referral Intake · sealed evaluation file'),line('coverNote','Jacket label','Evaluation records for administrative review')]);
+
+ page('application','Evaluation referral & scope request',
+  'The referring office requests that an assessment record be indexed for future specialist review. The requested scope is recorded separately from what can be released.',
+  ['Compare name, referral key and stream to the signed intake register. A different stream label might be from the earlier jacket; it is not evidence that the file should change service.',
+   'The referral contains a records request only. No history, symptom checklist, or grounds for making a diagnosis are present.'],
+  [verify('dx-client',I,'Client name',IR,'dx-r-client',applicant,applicant+'e','identity','Client name must match the signed intake register exactly.'),
+   verify('dx-referral',I,'Submitted evaluation referral',IR,'dx-r-ref',rf,rf+'-D','reference','Use the active referral identifier, not the draft suffix.'),
+   verify('dx-track',I,'Filed assessment stream',IR,'dx-r-track',covered,covered==='Specialist second-read'?'Intake verification':'Specialist second-read','classification','The signed register controls the assessment stream.'),
+   line('dx-requestor','Referring office contact',sender),line('dx-ref-date','Received on',received),line('dx-ref-reason','Records request','Index the packet and reconcile source labels')]);
+
+ page('eligibility','Intake registration & verification history',
+  'The checker logged two actions: accepting a sealed jacket and assigning an active referral. The morning queue ticket belongs to the first action only.',
+  ['The batch ticket lets the front desk locate the envelope, but the verified intake receipt is the authoritative acceptance marker.',
+   'Do not mark the older training sticker merely because it looks different. It is intentionally printed below the current box and is not a current field.'],
+  [line('dx-old-receipt','Training sticker','IN-TRAINING · context only'),
+   verify('dx-receipt',I,'Accepted receipt number',IR,'dx-r-receipt',receipt,batch,'reference','A queue ticket is not the signed intake receipt.'),
+   line('dx-cross-log','Register action','Sealed envelope received'),line('dx-intake-event','Registry copy','Active referral assigned')]);
+
+ page('consent','Fictional consent form & signature inventory',
+  'The signed permissions record applies to this file and version only. The dossier uses simulated signature tokens instead of a real person’s signature.',
+  ['The current consent page must be recorded as signed. An initialed draft and the author’s printed name are not a signed original.',
+   'The permission is narrower than the initial records request. Do not write real contact details or infer blanket permission from an intake signature.'],
+  [verify('dx-consent',C,'Consent version recorded',CP,'dx-r-consent','C'+consent,'C'+(consent-1),'revision','Use the active signed consent version, not the superseded form.'),
+   verify('dx-consent-copy',C,'Signed source present',CP,'dx-r-original','Authenticated original filed','Draft initials only','attachment','A draft initial does not establish that the authorized original is filed.'),
+   line('dx-consent-on','Signed on',signedDate),line('dx-draft-perm','Earlier request, retained for context',draftScope)]);
+
+ page('disclosures','Permission addendum & copy restrictions',
+  'Copy permission relates to simulated documents moving inside this invented clinic. Referral, interview, and review labels are not permissions in their own right.',
+  ['Review the approved copy scope and restrictions together. “Requested” and “authorized” are separate columns.',
+   'When writing your report, describe who may receive the simulation packet, not any in-game reason for seeking an assessment.'],
+  [line('dx-requested-copy','Requested copy scope (not authority)',draftScope),
+   verify('dx-scope',C,'Authorized copy scope entered',CP,'dx-r-permission',scope,draftScope,'policy','Copy the exact narrow scope shown on the signed permission.'),
+   verify('dx-shared',C,'Restrictions applied',CP,'dx-r-share','Internal only · no external copies','External copy enabled','policy','The signed restriction excludes all external copies.'),
+   line('dx-disclosure-list','Authorized destinations','Only the current internal scanner directory')]);
+
+ page('appointment','Interview appointment record',
+  'The assessor booked a fictional records interview. This is a timeline record for file integrity, not a report of what was discussed.',
+  ['The first date and start time below correspond to the authentication log. A waiting-room arrival may be earlier.',
+   'Confirm the official interview identifier and times against the Interview source register. The scene is entirely administrative.'],
+  [verify('dx-session',T,'Linked interview source ID',TR,'dx-r-session',session,session+'-Q','reference','Use the authenticated interview ID, not the waiting-room note.'),
+   verify('dx-session-start',T,'Verified recording start',TR,'dx-r-start',sessionTime,stamp(startHour,startMinute+5),'time','Copy the verified start rather than the timestamp on the handwritten copy.'),
+   line('dx-cal-day','Session day',received),line('dx-session-end','Recorded clock-out',second),line('dx-calendar-status','Appointment state','Interview notes received')]);
+
+ page('interview','Interview notes · records-only transcript',
+  'The transcript records who delivered the simulated forms and when they were indexed. Nothing about the client’s health, test answers, or the substance of the interview is included.',
+  [sessionTime+' — '+speaker+': “The sealed file is on the index cart. Please record the source marker without opening extra copies.”',
+   second+' — Recorder: “I attached the transcript identifier. The earlier typeset copy should stay with the draft notes, not in the signed record.”'],
+  [verify('dx-transcript',T,'Authenticated transcript revision',TR,'dx-r-transcript','T'+transcript,'T'+(transcript-1),'revision','Match the authenticated interview revision, not the earlier proof.'),
+   verify('dx-recording',T,'Recording provenance status',TR,'dx-r-recording','Authenticated room transcript','Unauthenticated desk annotation','custody','The source register identifies the authenticated transcript.'),
+   line('dx-int-id','Recorder’s index note',session+' · transcript metadata only')]);
+
+ page('witness','Interview addendum & source attachments',
+  'This addendum indexes a transcript cover, an administrative chronology and a second-reader check-in note. It does not represent an independent assessment.',
+  ['An interview packet contains one of each numbered attachment. Do not count the unsigned rehearsal copy.',
+   'The second reader confirms that the attachment list matches what was logged, not that any statement or impression is clinically correct.'],
+  [line('dx-attach-inv','Active attachments','Transcript cover / chronology / second-reader receipt'),
+   verify('dx-interview-count',T,'Verified attachment count',TR,'dx-r-count','3','4','quantity','Count the three authenticated attachments only. The rehearsal is not part of the interview record.'),
+   line('dx-note-extra','Retained but excluded','Unsigned rehearsal copy'),line('dx-second-reader','Index check-in by',secondReviewer)]);
+
+ page('exercise-cover','Fictional Petrichor exercise · form control',
+  'Petrichor is an invented page-assembly game. Its rose, leaf, and star tiles represent archive routing symbols, never mental health symptoms or a participant’s abilities.',
+  ['The catalog names the active example form. It does not define real standards, thresholds, or diagnostic criteria.',
+   'Check edition, scorecard reference, and authorization. A playable practice card has the same layout but cannot replace the signed office copy.'],
+  [verify('dx-form',X,'Current approved form edition',EX,'dx-r-form','P'+edition,'P'+(edition-1),'revision','The signed exercise catalog identifies the current edition.'),
+   verify('dx-exercise-id',X,'Fictional exercise sheet ID',EX,'dx-r-exercise',worksheetId,worksheetId+'-PRACTICE','reference','Copy the active worksheet key, not the practice sample.'),
+   line('dx-edition-info','Instrument','Petrichor Tile Ledger · invented archive game'),line('dx-form-scope','Purpose','Roll up storage labels only')]);
+
+ page('exercise-tallies','Petrichor symbol tally & roll-up',
+  'Recompute the office’s archive-point total for the submitted tile counts. This arithmetic is about printed storage tags, not a clinical metric, threshold, or outcome.',
+  ['Use (rose count × rose weight) + (leaf count × leaf weight) + (star count × star weight). Enter the total on your worksheet. The individual counts and weights on this page are verified.',
+   'Only mark the declared total when it differs from the calculation. A higher number is not better or worse and has no clinical meaning.'],
+  [line('dx-rose','Rose tiles counted',rose),line('dx-rose-weight','Rose archive points per tile',1),
+   line('dx-leaf','Leaf tiles counted',leaf),line('dx-leaf-weight','Leaf archive points per tile',2),
+   line('dx-star','Star tiles counted',star),line('dx-star-weight','Star archive points per tile',wide),
+   verify('dx-total',X,'Declared archive-point total','Petrichor symbol tally · counts × weights','@points',points,points+1+draw(4),'amount','Multiply each tile count by its printed weight and add the three contributions. Archive points have no clinical meaning.')]);
+
+ page('exercise-copy','Petrichor transfer record & edit history',
+  'The archive prep desk copied the exercise metadata for the specialist’s records tray. The desk stores the page and the edition, not an assessment of the player or the client.',
+  ['Compare the state of the exercise copy with the catalog. An unsigned sample may look printed and complete but lacks the approved trace.',
+   'The edited draft is retained for version history. It is not sent onward with cleared records.'],
+  [verify('dx-editions-status',X,'Exercise copy authentication',EX,'dx-r-auth','Verified filed example','Unsigned training example','attachment','The verified example is the only copy authenticated in the signed catalog.'),
+   line('dx-exercise-edits','Edit history','Draft intake label retained · no authority'),line('dx-exercise-usage','Use restriction','Game archive metadata only')]);
+
+ page('evidence','Evidence receipt & attachment inventory',
+  'The envelope is paper evidence of which entries reached the desk. A checklist cannot establish provenance without the actual sealed-envelope identifier.',
+  ['Check the seal against the Evidence chain register, then compare the source marker on the next page.',
+   'The packet contains only invented material. Do not add a real document, phone number, or records request.'],
+  [verify('dx-envelope',E,'Evidence envelope recorded',ER,'dx-r-envelope',evidence,evidence+'-D','reference','The signed chain register supplies the accepted evidence envelope ID.'),
+   verify('dx-seal',E,'Recorded seal marker',ER,'dx-r-seal',checksum,checksum+'-REPLACE','custody','A replacement seal suggestion was never authenticated. Match the seal on record.'),
+   line('dx-inventory','Inventory as delivered','Permission form / interview cover / exercise form / specialist record')]);
+
+ page('provenance','Evidence provenance & authentication log',
+  'Two origin labels travelled with the envelope. The line marked as active must identify the verified source, not a reference copied from a draft office label.',
+  ['The “earlier label” remains visible for traceability. Treat it as context, not a mistake by itself and not an authority.',
+   'If the active mark is wrong, pin that cell on this page. Cite the register evidence in your notes.'],
+  [line('dx-old-origin','Earlier label (no authority)','SRC-DRAFT'),
+   verify('dx-origin',E,'Active evidence provenance marker',ER,'dx-r-source',evidenceSource,'SRC-DRAFT','custody','The active provenance marker must match the accepted source in the chain register.'),
+   line('dx-origin-channel','Received through','Internal sealed trolley'),line('dx-indexed-on','Recorded on',received)]);
+
+ page('handover','Custody timeline & release boundary',
+  'Follow the envelope through its inventory seal, intake index and named records custodian. Custody verification records who checked the paperwork, not who saw or treated a client.',
+  ['Match the current custody assignment. The initial checker and the authorized keeper are separate roles.',
+   'Write discrepancies as document corrections. Do not make recommendations about how a real person should be assessed or treated.'],
+  [line('dx-checker','Initial inventory by',sender),
+   verify('dx-custodian',E,'Authorized records custodian',ER,'dx-r-keeper',secondReviewer,sender,'custody','The named records custodian is not the referring-office sender.'),
+   line('dx-handoff-one','Handoff 1','Sealed envelope → Intake index'),line('dx-handoff-two','Handoff 2','Intake desk → Records custodian')]);
+
+ page('draft-impression','Fictional assessment cover · draft impression note',
+  'This is an intentionally retained draft. “Working impression” on this form means a guess about filing readiness, not a clinical hypothesis and not a label for a person.',
+  ['The first clerk wrote “ready to circulate” before locating the signed specialist record. That statement remains in the historical box so you can trace where a wrong copied status could have come from.',
+   'Do not mark the archived draft; verify the declared current status on the following sheet using the signed outcome.'],
+  [line('dx-draft-note','Unsigned assessment note','DRAFT-'+notice),line('dx-draft-ready','Draft working filing impression','Ready to circulate'),
+   line('dx-draft-why','Draft preparation reason','Anticipated receipt of the signed cover'),line('dx-draft-warning','Authority','None · retained for document history')]);
+
+ page('current-impression','Specialist record extract & documented working status',
+  'This is the copy the receiving clerk will rely on for case-index routing. The formal specialist record controls the file status. Neither the record nor this game states a diagnosis.',
+  ['Compare both the signed note identifier and the current filing impression. The historical phrase on the draft cannot be cited as authorization.',
+   'If the document disagrees with the signed specialist record, ask for a corrected copy in your report. Do not infer the specialist’s clinical thinking.'],
+  [verify('dx-notice',S,'Referenced signed specialist note',SR,'dx-r-notice',notice,'DRAFT-'+notice,'reference','Only the signed specialist note is authoritative.'),
+   verify('dx-working',S,'Current working filing impression',SR,'dx-r-working','Ready for document check only','Ready to circulate','policy','The specialist record authorizes document verification only. The earlier draft is not final.'),
+   line('dx-scope-of-status','Applies to','Paperwork status only · not a clinical conclusion')]);
+
+ page('signoff','Specialist countersignature & case hold',
+  'A fictional specialty reviewer and a records custodian sign two distinct attestation boxes. Neither is your review signature, and neither indicates that any real assessment occurred.',
+  ['The countersignature token in the signed outcome belongs to the designated specialist reviewer. The submitter cannot supply a substitute.',
+   'The file stays restricted until administrative verification. No person’s eligibility, treatment, or diagnosis is up to the records clerk.'],
+  [line('dx-reviewer','Fictional specialist reviewer',reviewer),
+   verify('dx-signature',S,'Recorded specialist countersignature',SR,'dx-r-sign',signature,'COUNTERSIGN-PENDING','attachment','The packet must reproduce the registered sign-off token, not a pending stamp.'),
+   verify('dx-hold',S,'Current case-index hold',SR,'dx-r-hold','Restricted pending paperwork audit','Cleared for public copies','policy','The signed hold remains active until the administrative audit.'),
+   line('dx-sign-dated','Record authenticated on',signedDate)]);
+
+ page('letters','Restricted desk messages & clarification log',
+  'These short notes show how the front desk and specialist office handed over the same file. They contain no clinical interview material or identifying contacts beyond invented staff.',
+  ['08:45 — Intake: “There is a training exercise copy in the chronology. Please rely on the current catalog entry.”',
+   '13:10 — Specialist office: “The early note says ready to circulate, but that was before the signed file-status record was indexed.”',
+   '15:20 — Records: “Put the inventory, cover and report into the scanner. The authenticated reference file stays on this desk.”'],
+  [line('messageThread','Internal message thread',token('MSG')),line('dx-letter-purpose','Context only','Not a marking target or authority')]);
+
+ page('safe','Records audit declaration & reviewer checklist',
+  'You are an administrative clerk in a fictional simulation. Your decision is whether the submitted paperwork is complete and consistent. Do not diagnose a person or write clinical advice.',
+  ['Check the referral and consent, then interview metadata, the made-up exercise, evidence provenance, and sign-off. The Case Comparison Desk can show mismatches but will not fill in any findings.',
+   'In the Verification Worksheet, use official references and recalculate archive points. Write findings, paperwork corrections, and the next internal clerk action in your own words.',
+   'Send for internal filing if the packet is clean; return for administrative corrections if any verified discrepancy remains. Remove non-source scans, restore original order, and sign as a fictional clerk.'],
+  [line('dx-role','Reviewer role','Administrative records clerk'),line('dx-data','Data permitted','Entirely fictional game data')]);
+
+ page('send','Restricted transmittal & post-audit lane',
+  'The scanner routes the simulated dossier to the named internal office. Complete the report and fictional ink marks first, then transcribe the scanner directory into the routing form.',
+  ['Compare the current transmittal version and authorized post-check lane. Your note does not cancel the restrictions on the signed permissions record.',
+   'Scanning is simulated. The packet does not go to any real specialist, service, server recipient, or patient.'],
+  [verify('dx-revision',S,'Transmittal version',SR,'dx-r-rev','R'+rev,'R'+(rev-1),'revision','Copy the active transmittal version from the signed specialist outcome record.'),
+   verify('dx-lane',S,'Post-audit internal lane',SR,'dx-r-lane',lane,'Outer desk copy queue','policy','Use the signed internal routing lane, not the temporary outer desk queue.'),
+   line('dx-trans-case','Packet family','Fictional diagnostic assessment'),line('dx-send-scope','Dispatch type','Simulated internal records transfer')]);
+
+ ref('dx-intake','Intake & consent',IR,'Authoritative intake extract for '+id+'. Only the active referral may be used for registration.',
+  ['The reception batch identifies the sealed envelope queue. The accepted receipt identifies the verified record. Do not use one in place of the other.'],
+  [line('dx-r-client','Registered fictional client',applicant),line('dx-r-ref','Active evaluation referral key',rf),line('dx-r-track','Registered assessment stream',covered),line('dx-r-receipt','Verified intake receipt',receipt)]);
+ ref('dx-permissions','Intake & consent',CP,'Restricted copy and consent record. The copy scope is deliberately narrower than the initial request.',
+  ['This simulated permission is specific to this fictional file. It does not authorize distribution of anything in a real setting.'],
+  [line('dx-r-consent','Active signed consent version','C'+consent),line('dx-r-original','Required signed source status','Authenticated original filed'),
+   line('dx-r-permission','Authorized copy scope',scope),line('dx-r-share','External copy restriction','Internal only · no external copies')]);
+ ref('dx-interview','Interview & exercise',TR,'Verified administrative record of which source document belongs in the dossier.',
+  ['Use the authenticated source and revision; reception and rehearsal notes do not count as part of the verified record.'],
+  [line('dx-r-session','Verified interview source ID',session),line('dx-r-start','Authenticated recording start',sessionTime),
+   line('dx-r-transcript','Authenticated transcript revision','T'+transcript),line('dx-r-recording','Approved provenance','Authenticated room transcript'),
+   line('dx-r-count','Verified interview attachments',3)]);
+ ref('dx-catalog','Interview & exercise',EX,'A catalog for a made-up tile inventory game, not a clinical instrument.',
+  ['Weights and counts are printed together on the roll-up page. Recompute archive points there; no interpretation or cutoff exists.'],
+  [line('dx-r-form','Current fictional form edition','P'+edition),line('dx-r-exercise','Approved fictional exercise sheet',worksheetId),line('dx-r-auth','Approved copy status','Verified filed example')]);
+ ref('dx-chain','Evidence & outcome',ER,'Signed snapshot of the file’s source labels and authorized keeper.',
+  ['Use the accepted envelope, seal and source marker together. The unsigned duplicate label is not an alternate authority.'],
+  [line('dx-r-envelope','Verified evidence envelope',evidence),line('dx-r-seal','Accepted seal marker',checksum),
+   line('dx-r-source','Active provenance marker',evidenceSource),line('dx-r-keeper','Authorized records custodian',secondReviewer)]);
+ ref('dx-outcome','Evidence & outcome',SR,'Signed fictional specialist record about routing and administrative readiness only.',
+  ['The file remains restricted pending the paperwork audit. Even after an administrative release, all copy restrictions stay in place.'],
+  [line('dx-r-notice','Filed specialist note ID',notice),line('dx-r-working','Verified current filing impression','Ready for document check only'),
+   line('dx-r-sign','Specialist countersignature',signature),line('dx-r-hold','Authorized case-index hold','Restricted pending paperwork audit'),
+   line('dx-r-lane','Approved post-audit internal lane',lane),line('dx-r-rev','Active transmittal version','R'+rev)]);
+
+ // Seeded samples, deliberately including occasional clean files. Correct values and all source pages remain stable across a return.
+ const order=specs.map((_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=draw(i+1);[order[i],order[j]]=[order[j],order[i]];}
+ const wrong=new Set(order.slice(0,n%13===0?0:7+draw(5)));
+ specs.forEach(({cell,good,bad,kind,reason},i)=>{
+  if(wrong.has(i)){cell.value=bad;answers[cell.key]={kind,reason,found:bad,want:good,correct:good};}
+ });
+ const route={recipient:cat.officer,team:cat.desk,building:cat.place,room:cat.room,mailbox:cat.mailbox,channel:cat.channel,copy:'Confidential Records Desk',subject:id+' / '+cat.code};
+ return {n,id,nm:applicant,cat,event,context,pages,refs,answers,checks,route,diagnostic:true,psychology:true,
+  profile,complexity:'deep',packet:G.makePacket(pages,n,'deep')};
+}
+function install(G,B){
+ if(!G||!B||G.profiles.includes(profile))return;
+ const ordinaryMake=G.makeCase;
+ G.profiles.push(profile);
+ G.makeCase=(n,opts)=>opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
+ for(const [k,fn] of Object.entries({fieldsFor:()=>worksheet,groupsFor:()=>groups,values,pairs,checkWorksheet})){
+  const regular=B[k];
+  B[k]=(c,...args)=>c?.diagnostic?fn(c,...args):regular(c,...args);
+ }
+}
+return {profile,install};
+});
+

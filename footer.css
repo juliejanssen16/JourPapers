@@ -106,3 +106,9 @@
  .jp-footer-creator {gap:.55rem;margin-inline:.6rem;padding:.57rem .65rem}
  .jp-footer-creator-links {grid-column:1 / -1}
 }
+
+.jp-footer-creator-links .jp-footer-discord {
+ background:#78507f;color:#fff;border-color:#68436e;text-decoration:none;
+}
+.jp-footer-creator-links .jp-footer-discord:hover {background:#624067;color:#fff}
+.contrast .jp-footer-creator-links .jp-footer-discord {background:#56315c;color:#fff;border-color:#56315c}

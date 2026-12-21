@@ -1,0 +1,16 @@
+.jp-diagnostic-modal {width:min(35rem,calc(100% - 1rem))}
+.jp-diagnostic-warning {padding:.6rem .1rem .22rem;color:#542b44}
+.jp-diagnostic-warning>p {line-height:1.55;margin:.4rem 0 .7rem}
+.jp-diagnostic-warning .eyebrow {color:#783453}
+.jp-diagnostic-consent {
+ display:flex;align-items:flex-start;gap:.65rem;min-height:2.75rem;
+ padding:.65rem .7rem;border:1px solid #dcb4cb;border-radius:.72rem;
+ background:#fff0f8;color:#542b44;cursor:pointer;line-height:1.45
+}
+.jp-diagnostic-consent input {flex:none;margin:.2rem 0 0;width:1.15rem;height:1.15rem;accent-color:#824164}
+.jp-diagnostic-consent:focus-within {outline:2px solid #804865;outline-offset:3px}
+.jp-diagnostic-warning .stage-actions {margin-top:.7rem;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.45rem}
+.jp-diagnostic-warning .stage-actions button {min-height:2.75rem;white-space:normal}
+.jp-diagnostic-warning .stage-actions button:disabled {opacity:.55;cursor:not-allowed}
+body.contrast .jp-diagnostic-consent {background:#fff;border-color:currentColor}
+.jp-diagnostic-case-pill {background:#f9e4f0;color:#6b3355;border-color:#d6a5c1}

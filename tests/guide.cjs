@@ -10,14 +10,15 @@ assert.deepEqual(Array.from(nav.matchAll(/<button id="([^"]+)"/g),x=>x[1]).slice
 assert.match(guide, /id="guideView"[^>]+hidden[^>]+tabindex="-1"/);
 const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
 const anchors = [...guide.matchAll(/href="#([^"]+)"/g)].map(x=>x[1]);
-assert.equal(new Set(anchors).size,15);
-assert.equal(anchors.length,18);
+assert.equal(new Set(anchors).size,16);
+assert.equal(anchors.length,19);
 for(const [id,copy] of [
  ['guide-closeout',/See an example reconciliation note/],
  ['guide-final-records',/Leave as draft/],
  ['guide-retrieval',/Select this version for retrieval/],
  ['guide-circulars',/intake day is day zero/i],
  ['guide-redaction',/Download text copy/],
+ ['guide-diagnostic',/Add fictional dossier/],
 ]) {
  assert.ok(anchors.includes(id));
  const body=guide.split('id="'+id+'"')[1].split('</article>')[0];
