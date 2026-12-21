@@ -19,7 +19,7 @@ assert.match(app,/if\(Shift\.current\(game\)==='diagnostic'\)\{openDiagnosticInt
 assert.match(app,/diagnosticRequest!==game/);
 assert.match(app,/#jp-diagnostic-ack'\)\?\.checked\)return;/);
 assert.match(app,/id="confirmDiagnosticIntake" disabled/);
-assert.match(html,/jp-diagnostic\.js\?v=study-1/);
+assert.match(html,/jp-diagnostic\.js\?v=reports-1/);
 for(const file of ['index.html','classic.html']){
  const content=read(file);
  assert.match(content,/not a screening tool, psychological assessment, diagnosis, medical or legal advice/);

@@ -527,6 +527,7 @@ function addDsm(G,c,version=dsmProfile){
  if(version.startsWith('diagnostic-study-'))c.study=Study.make(c.n,d);
  c.profile=version;
  c.dsm=true;
+ c.clinicalStory=d;
  c.ruling=d.answer;
  return c;
 }

@@ -1,0 +1,8 @@
+.jp-clinical-sheets {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.45rem .7rem;padding:.53rem .65rem;background:#fff3f9;border:1px solid #e6bed5;border-radius:.72rem;margin:.5rem .65rem;color:#673453}
+.jp-clinical-sheets>strong {font-size:.875rem}
+.jp-clinical-sheets>div {display:flex;flex-wrap:wrap;gap:.35rem}
+.jp-clinical-sheets button {min-height:2.55rem;text-align:start;white-space:normal}
+.jp-clinical-sheets button[aria-current] {background:#f4d8e9;border-color:#a96b91}
+.jp-clinical-sheets button span {display:inline-block;font-variant-numeric:tabular-nums;font-weight:750;margin-inline-end:.19rem}
+body.contrast .jp-clinical-sheets {background:white;border-color:currentColor}
+@media(max-width:600px){.jp-clinical-sheets {grid-template-columns:minmax(0,1fr)}.jp-clinical-sheets>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
