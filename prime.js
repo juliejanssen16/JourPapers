@@ -24,10 +24,11 @@ function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
  S.apply(game,document.body);
  $('#deskGrid').hidden=view!=='desk';
- for(const key of ['archive','cabinet','stationery','account'])$('#'+key+'View').hidden=view!==key;
- for(const [id,v] of [['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ for(const key of ['guide','archive','cabinet','stationery','account'])$('#'+key+'View').hidden=view!==key;
+ for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
  $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
+ if(view==='guide')return;
  if(view==='archive'){renderArchive();return}
  if(view==='cabinet'){$('#cabinetView').innerHTML=Cab.render(game,esc);return}
  if(view==='account'){window.JPAccount.render();return}
@@ -139,7 +140,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const c=current(),d=docket(c);
  if(b.hasAttribute('data-close')){$('#modal').close();return}
- if(b.id==='navDesk'){setView('desk');return}
+ if(b.id==='navGuide'){setView('guide');return}
+ if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){setView('desk');return}
  if(b.id==='navArchive'||b.id==='receiptArchive'){if($('#modal').open)$('#modal').close();setView('archive');return}
  if(b.id==='navCabinet'){setView('cabinet');return}
  if(b.id==='navStationery'){setView('stationery');return}
