@@ -1,0 +1,25 @@
+@media screen {
+  .mast-in nav #jp-number-nav{white-space:normal}
+  #jp-number-tools{width:min(35rem,calc(100% - 1rem));box-sizing:border-box;overflow-wrap:anywhere}
+  #jp-number-tools h2,#jp-number-tools h3{margin:0}
+  #jp-number-tools button,#jp-number-tools summary,.jp-number-shortcut{min-height:2.75rem}
+  #jp-number-tools button{white-space:normal}
+  #jp-number-tools .jp-number-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+  #jp-number-tools .jp-number-head form{margin:0}
+  #jp-number-tools .jp-number-intro{line-height:1.55}
+  #jp-number-tools details,.jp-number-toggle{border:1px solid currentColor;border-radius:.9rem;padding:.24rem .75rem;margin:.75rem 0}
+  #jp-number-tools summary{cursor:pointer;line-height:1.3;align-content:center;font-weight:650}
+  .jp-number-toggle{display:flex;align-items:center;min-height:2.75rem;gap:.65rem;cursor:pointer}
+  .jp-number-toggle input{width:1.2rem;height:1.2rem;flex:none}
+  .jp-number-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  .jp-number-fields label{min-width:0;display:grid;align-content:start;gap:.25rem;font-weight:600}
+  .jp-number-fields :is(input,select){min-width:0;width:100%;box-sizing:border-box;min-height:2.75rem;font-size:1rem}
+  .jp-number-fields .jp-number-wide{grid-column:1/-1}
+  .jp-number-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}
+  .jp-number-result{display:block;font-variant-numeric:tabular-nums lining-nums;line-height:1.4;overflow-wrap:anywhere}
+  .jp-number-result:not(:empty){border-inline-start:3px solid currentColor;padding:.1rem .7rem;margin:.6rem 0}
+  .jp-number-result p{margin:.45rem 0}
+  .jp-number-cue{display:block;font-variant-numeric:tabular-nums lining-nums;letter-spacing:.025em;line-height:1.4;font-weight:600;margin-top:.32rem;border-inline-start:2px solid currentColor;padding-inline-start:.46rem}
+  @media(max-width:385px){.jp-number-fields{grid-template-columns:minmax(0,1fr)}}
+}
+@media print{#jp-number-tools,.jp-number-cue,.jp-number-shortcut{display:none!important}}

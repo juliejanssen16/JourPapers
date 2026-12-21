@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const root=fs.existsSync(__dirname+'/../dist/jp-numbers.js')?'../dist':'..';
+const N=require(root+'/jp-numbers.js');
+const {read,display,calculate,estimate,date,order,cue,digitCompare}=N;
+assert.equal(read(''),null);
+assert.equal(read('1,234'),null);
+assert.equal(read('1,2'),120n);
+assert.equal(calculate(read('50'), '−', read('28')), 2200n);
+assert.deepEqual(digitCompare(read('87'),read('96')),{left:'8',right:'9',place:'tens'});
+assert.equal(calculate(read('0.1'), '+', read('0.2')),30n);
+assert.equal(calculate(read('-1'), '÷', read('32')),-3n);
+assert.equal(calculate(read('1'), '÷', read('0')),null);
+assert.equal(display(estimate(...['8','12.50','4.75','-0.25'].map(read)).total,true),'104.50');
+assert.equal(date('29 Feb 2027'),null);
+assert.equal(date('2028-02-31'),null);
+assert.equal(date('29 Feb 2028').month,'February');
+assert.equal(order(date('03 Apr 2028'),date('2028-04-03'),date('2028-04-09')),'inside');
+assert.equal(order(date('09 Apr 2028'),date('2028-04-03'),date('2028-04-09')),'inside');
+assert.equal(order(date('02 Apr 2028'),date('2028-04-03'),date('2028-04-09')),'before');
+assert.equal(order(date('10 Apr 2028'),date('2028-04-03'),date('2028-04-09')),'after');
+assert.equal(order(date('05 Apr 2028'),date('2028-04-09'),date('2028-04-03')),null);
+assert.equal(cue('03 Apr 2028 through 09 Apr 2028'),'3 April 2028 to 9 April 2028');
+assert.equal(cue('✿ 104.50'),'104 petals + 50 hundredths');
+assert.equal(cue('Maximum 1234'),'Maximum: 1,234');
+assert.equal(cue('PB-0814'),'');
+for(const html of ['index','classic']){
+ const s=fs.readFileSync(require('node:path').join(__dirname,root,html+'.html'),'utf8');
+ for(const id of ['jp-number-nav','jp-number-tools','jp-number-read','jp-number-close'])assert.equal((s.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(s,/jp-numbers\.js/);
+}
+console.log('Number Tools: arithmetic, comparison, estimates, date boundaries and both routes passed.');

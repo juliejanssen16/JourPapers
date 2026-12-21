@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faeff3"><meta name="description" content="A cozy paperwork game at the Petalbrook Civic Office."><title>JourPapers · Petalbrook Civic Office</title><link rel="stylesheet" href="style.css"><script defer src="browser-saving.js"></script><script src="logic.js" defer></script><script defer src="jp-motion.js?v=glide-1"></script><script src="game.js?v=glide-1" defer></script><link rel="stylesheet" href="playtime.css"><script defer src="playtime.js"></script><link rel="stylesheet" href="browser-saving.css"><link rel="stylesheet" href="footer.css"><script defer src="footer.js?v=smooth-top-1&motion=glide-1"></script><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="jourpapers-favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="jourpapers-icon-180.png"><link rel="stylesheet" href="jp-brand.css"><link rel="stylesheet" href="jp-motion.css?v=glide-1"><link rel="stylesheet" href="jp-responsive.css?v=all-screens-1"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faeff3"><meta name="description" content="A cozy paperwork game at the Petalbrook Civic Office."><title>JourPapers · Petalbrook Civic Office</title><link rel="stylesheet" href="style.css"><script defer src="browser-saving.js"></script><script src="logic.js" defer></script><script defer src="jp-motion.js?v=glide-1"></script><script src="game.js?v=glide-1" defer></script><link rel="stylesheet" href="playtime.css"><script defer src="playtime.js"></script><link rel="stylesheet" href="browser-saving.css"><link rel="stylesheet" href="footer.css"><script defer src="footer.js?v=smooth-top-1&motion=glide-1"></script><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="jourpapers-favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="jourpapers-icon-180.png"><link rel="stylesheet" href="jp-brand.css"><link rel="stylesheet" href="jp-motion.css?v=glide-1"><link rel="stylesheet" href="jp-responsive.css?v=all-screens-1"><link rel="stylesheet" href="jp-numbers.css?v=1"><script defer src="jp-numbers.js?v=1"></script></head>
 <body><a class="skip" href="#desk">Skip to paperwork</a>
-<header id="jp-top" class="mast"><div class="mast-in"><a class="brand" href="#" aria-label="JourPapers home"><span class="brand-icon jp-brand-icon" aria-hidden="true"><img src="jourpapers-icon-180.png" width="180" height="180" alt=""></span><span><strong>JourPapers</strong><small>PETALBROOK CIVIC OFFICE</small></span></a><nav aria-label="Office views"><button id="navDesk" aria-current="page">My desk</button><button id="navArchive">Archive <span id="archiveCount">0</span></button><button id="navSettings">Settings</button></nav></div></header>
+<header id="jp-top" class="mast"><div class="mast-in"><a class="brand" href="#" aria-label="JourPapers home"><span class="brand-icon jp-brand-icon" aria-hidden="true"><img src="jourpapers-icon-180.png" width="180" height="180" alt=""></span><span><strong>JourPapers</strong><small>PETALBROOK CIVIC OFFICE</small></span></a><nav aria-label="Office views"><button id="navDesk" aria-current="page">My desk</button><button id="navArchive">Archive <span id="archiveCount">0</span></button><button id="jp-number-nav" type="button" data-jp-number-open aria-haspopup="dialog" aria-controls="jp-number-tools">Number Tools</button><button id="navSettings">Settings</button></nav></div></header>
 <main id="main">
 <section class="welcome" id="welcome" aria-label="Office noticeboard"><div class="welcome-copy"><div class="eyebrow"><span aria-hidden="true">✿</span> THE TOWN CLERK COLLECTION</div><h1>A little more<br><em>order in the world.</em></h1><p>Read the paperwork, catch the tiny details, and make it official.</p><div id="shiftPill" class="shift-pill"></div></div>
 <svg class="still" viewBox="0 0 500 245" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -75,5 +75,42 @@
 <p>The site hosting the game may use its own sign-in or security cookies. This choice controls JourPapers’ local saves, not the host’s cookies.</p>
 <div id="jp-saving-intro"><p>Without saving, you can still play, but new progress and playtime last only until you reload or close this page. Time played with saving off isn’t added to your saved total. Your browser can remember just your choice.</p><div class="choice-actions"><button type="button" class="secondary" data-save-choice="deny">Continue without saving</button><button type="button" class="primary" data-save-choice="restore">Allow browser saving</button></div></div>
 <div id="jp-saving-options" hidden><p>Choose what to do with your current session. If you have a saved game, you can load it. Saving this session instead may replace the old game for this desk.</p><div class="choice-actions"><button type="button" class="primary" data-save-choice="restore">Opt in &amp; load last save</button><button type="button" class="secondary" data-save-choice="keep">Opt in &amp; save this session</button><button type="button" class="secondary" data-save-choice="cancel">Keep saving off</button></div></div>
+</dialog>
+<dialog id="jp-number-tools" aria-labelledby="jp-number-title" aria-describedby="jp-number-intro">
+  <div class="jp-number-head"><h2 id="jp-number-title">Number Tools</h2><form method="dialog"><button class="secondary" id="jp-number-close" autofocus>Back to paperwork</button></form></div>
+  <p class="jp-number-intro" id="jp-number-intro">Optional dyscalculia-friendly tools for reading dates, lining up numbers, and working through calculations. Nothing changes in your case until you enter or mark it yourself.</p>
+  <label class="jp-number-toggle"><input type="checkbox" id="jp-number-read"> Show reading aids on case documents</label>
+  <details open><summary>Calculator</summary>
+    <p>Use a period or comma for decimals, up to two places. Leave out thousands separators. Multiplication and division round to two decimal places when needed.</p>
+    <form data-number-kind="calc"><div class="jp-number-fields">
+      <label>First number<input name="a" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+      <label>Second number<input name="b" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+      <label class="jp-number-wide">Operation<select name="op"><option value="+">Add (+)</option><option value="−">Subtract (−)</option><option value="×">Multiply (×)</option><option value="÷">Divide (÷)</option></select></label>
+    </div><div class="jp-number-actions"><button class="primary">Calculate</button><button type="reset" class="secondary">Clear</button></div><output class="jp-number-result" aria-live="polite"></output></form>
+  </details>
+  <details><summary>Compare two numbers</summary>
+    <p>Compare a requested amount with a limit, or see how far apart two values are. For whole numbers, this also points out the first different place value from the left.</p>
+    <form data-number-kind="compare"><div class="jp-number-fields">
+      <label>First number<input name="a" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+      <label>Second number<input name="b" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+    </div><div class="jp-number-actions"><button class="primary">Compare numbers</button><button type="reset" class="secondary">Clear</button></div><output class="jp-number-result" aria-live="polite"></output></form>
+  </details>
+  <details><summary>Recalculate an estimate</summary>
+    <p>Copy the first four values from the Records Bureau’s estimate sheet. The tool shows one calculation at a time, then gives you the total to copy by hand.</p>
+    <form data-number-kind="estimate"><div class="jp-number-fields">
+      <label>Estimate quantity<input name="q" type="text" inputmode="numeric" maxlength="9" autocomplete="off"></label>
+      <label>Unit rate (petals)<input name="r" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+      <label>Handling (petals)<input name="h" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+      <label>Other adjustments (petals)<input name="a" type="text" inputmode="decimal" maxlength="13" autocomplete="off"></label>
+    </div><div class="jp-number-actions"><button class="primary">Show calculation</button><button type="reset" class="secondary">Clear</button></div><output class="jp-number-result" aria-live="polite"></output></form>
+  </details>
+  <details><summary>Check a date window</summary>
+    <p>Use dates like 03 Apr 2028 or 2028-04-03. Enter the date on file and the two boundary dates from the register.</p>
+    <form data-number-kind="date"><div class="jp-number-fields">
+      <label class="jp-number-wide">Date on file<input name="day" type="text" maxlength="25" autocomplete="off" placeholder="03 Apr 2028"></label>
+      <label>First eligible date<input name="start" type="text" maxlength="25" autocomplete="off"></label>
+      <label>Last eligible date<input name="end" type="text" maxlength="25" autocomplete="off"></label>
+    </div><div class="jp-number-actions"><button class="primary">Check date</button><button type="reset" class="secondary">Clear</button></div><output class="jp-number-result" aria-live="polite"></output></form>
+  </details>
 </dialog>
 </body></html>
