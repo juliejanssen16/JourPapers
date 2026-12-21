@@ -1,0 +1,25 @@
+const assert = require('node:assert/strict');
+const {mergeIntervals,total,timeText,tracker,IDLE,MAX_GAP}=require('../playtime.js');
+assert.deepEqual(mergeIntervals([[0,500],[1200,1600]],[[400,900],[900,1000],[1300,1500]]),[[0,1000],[1200,1600]]);
+assert.equal(total(mergeIntervals([[0,1000]],[[500,1500]])),1500);
+assert.deepEqual(mergeIntervals([[0,1],[9,4],[],[0,1],[NaN,9],[3,4]]),[[0,1],[3,4]]);
+assert.equal(timeText(3600000*101+61700),'101:01:01');
+const t=tracker(0,10000000,true);
+assert.deepEqual(t(800,10000800,{foreground:true}).interval,[10000000,10000800]);
+assert.deepEqual(t(1000,10001000,{foreground:false}).interval,[10000800,10001000]);
+assert.equal(t(2800,10002800,{foreground:false}).interval,undefined);
+assert.equal(t(2900,10002900,{foreground:true,wake:true}).interval,undefined);
+assert.deepEqual(t(3100,10003100,{foreground:true}).interval,[10002900,10003100]);
+assert.equal(t(3100+MAX_GAP+1,10003100+MAX_GAP+1,{foreground:true}).interval,undefined);
+assert.equal(t(3200+MAX_GAP+1,10003500+MAX_GAP+1,{foreground:true}).interval,undefined);
+const idle=tracker(0,0,true), spans=[];
+for(let i=1000;i<IDLE;i+=1000)spans.push(idle(i,i,{foreground:true}).interval);
+const x=idle(IDLE+1500,IDLE+1500,{foreground:true});
+assert(x.idle&&!x.running);
+assert.equal(total(mergeIntervals(spans,[x.interval])),IDLE);
+assert.equal(idle(IDLE+1600,IDLE+1600,{foreground:true,wake:true}).interval,undefined);
+assert.equal(total([idle(IDLE+1900,IDLE+1900,{foreground:true}).interval]),300);
+const q=tracker(0,300000,true), chunks=[];
+for(let i=1;i<=2000;i++){const m=i*.5;const s=q(m,300000+Math.round(m),{foreground:true});if(s.interval)chunks.push(s.interval)}
+assert.equal(total(mergeIntervals(chunks)),1000);
+console.log('Playtime: overlap deduplication, real elapsed time, blur, idle, sleep, and clock jumps passed.');

@@ -1,0 +1,12 @@
+.jp-clock-row{display:flex;align-items:center;justify-content:space-between;gap:.45rem 1rem;margin:.75rem 0;padding:.58rem .72rem;background:#fff8fc;border:1px solid #e8c7d9;border-radius:11px;color:#562d44;box-shadow:0 2px 6px #9f52780c;flex-wrap:wrap}
+.jp-clock{display:flex;align-items:center;gap:.42rem .65rem;flex-wrap:wrap;min-width:0}
+.jp-clock-mark{display:grid;place-items:center;width:25px;height:25px;border:1px solid #e8bdd4;border-radius:50%;background:#f8dfeb;color:#823d63;font-size:.95rem;flex:none}
+.jp-clock-label{font-size:.87rem;font-weight:760}
+#playtime-value{padding:.1rem .42rem;min-width:5.1rem;background:#f8e2ee;border-radius:5px;color:#733454;font:760 .96rem ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+#playtime-status{font-size:.79rem;color:#704d61}
+.jp-disclaimer-link{border:0;background:transparent;color:#793753;text-decoration:underline;text-underline-offset:.2em;font-size:.82rem;font-weight:750;padding:.15rem .1rem}
+#jp-disclaimer{background:#fff8fc;border:1px solid #e8bfd5;border-radius:16px}
+#jp-disclaimer h2{margin:0 0 .58rem}
+#jp-disclaimer form{margin-top:.7rem}
+@media(max-width:480px){.jp-clock-row{padding:.42rem .56rem}.jp-clock{gap:.3rem .46rem}#playtime-status{font-size:.77rem}}
+@media print{.jp-clock-row{display:none!important}}
