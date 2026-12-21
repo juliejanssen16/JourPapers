@@ -5,3 +5,37 @@
 .jp-account-panel .jp-account-note{padding:.69rem .77rem;background:#fff2f8;border:1px solid #e8c1d9;border-radius:8px;color:#693f56}
 .jp-account-actions{gap:.43rem .62rem}
 #jp-account-status:empty{display:none}
+
+/* Account is a distinct, consistent target in the Records Bureau header. */
+@media screen{
+  .prime .mast-in nav #navAccount{
+    display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+    padding:.3rem .66rem;min-block-size:2.75rem;min-inline-size:0;
+    border:1px solid #953952;border-radius:999px;background:#a03964;color:#fff9fc;
+    box-shadow:0 .13rem .38rem #6d254435;font-weight:750;line-height:1.04;
+    transition:background-color .22s ease,color .22s ease,box-shadow .22s ease;
+  }
+  .prime .mast-in nav #navAccount:hover,.prime .mast-in nav #navAccount[aria-current]{
+    background:#792648;color:#fff;border-color:#712643;
+  }
+  .prime .mast-in nav #navAccount:focus-visible{outline:2px solid #6b2145;outline-offset:3px}
+  .jp-account-avatar{
+    position:relative;display:grid;place-items:center;flex:none;
+    inline-size:1.75rem;block-size:1.75rem;border-radius:50%;
+    overflow:hidden;background:#ffe8f2;color:#63243f;box-shadow:0 0 0 1px #fff3f9aa;
+  }
+  .jp-account-initials{font-size:.72rem;font-weight:800;line-height:1}
+  .jp-account-avatar img{position:absolute;inset:0;object-fit:cover;inline-size:100%;block-size:100%}
+  .jp-account-avatar [hidden],.jp-account-badge-status[hidden]{display:none}
+  .jp-account-label{display:grid;gap:.14rem;text-align:start;min-inline-size:0}
+  .jp-account-badge-status{font-size:.65rem;line-height:1;letter-spacing:.02em}
+  @media(max-width:760px){
+    .prime .mast-in nav #navAccount{padding:.32rem .35rem;gap:.35rem}
+    .jp-account-avatar{inline-size:1.54rem;block-size:1.54rem}
+  }
+  @media(max-width:479px){
+    .prime .mast-in nav #navAccount{grid-column:span 2}
+  }
+  @media(prefers-reduced-motion:reduce){.prime .mast-in nav #navAccount{transition:none}}
+  .prime.focus-bureau .mast-in nav #navAccount{transition:none}
+}

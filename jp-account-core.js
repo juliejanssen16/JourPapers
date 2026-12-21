@@ -35,5 +35,24 @@
     if(new TextEncoder().encode(JSON.stringify(data)).length>750000)throw new Error('This desk is too large to save to the cloud.');
     return data;
   }
-  return {configured,guestToCloud,mergeClock,validGame,bundle,readySnapshot};
+  function profileBadge(user){
+    const metadata=user?.user_metadata;
+    if(!metadata||user?.app_metadata?.provider!=='google')return {initials:'',photo:''};
+    const name=typeof metadata.full_name==='string'&&metadata.full_name.trim()?metadata.full_name:metadata.name;
+    const initials=typeof name==='string'?name.slice(0,200).trim().split(/\s+/u).flatMap(word=>{
+      const letter=word.match(/\p{L}/u)?.[0];
+      return letter?[[...letter.toLocaleUpperCase()][0]]:[];
+    }).slice(0,2).join(''):'';
+    for(const input of [metadata.avatar_url,metadata.picture]){
+      if(typeof input!=='string'||input.length>2048)continue;
+      try{
+        const u=new URL(input);
+        if(u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&/^lh[0-9]+\.googleusercontent\.com$/i.test(u.hostname)){
+          return {initials,photo:u.href};
+        }
+      }catch{}
+    }
+    return {initials,photo:''};
+  }
+  return {configured,guestToCloud,mergeClock,validGame,bundle,readySnapshot,profileBadge};
 });

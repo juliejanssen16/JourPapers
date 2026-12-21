@@ -22,7 +22,30 @@
     // flush() skips unchanged saves and shares a single in-flight write.
     return flush();
   }
-  function header(){const e=$('#navAccount');if(e)e.textContent=mode?'Account · Cloud':'Account';}
+  let displayedPhoto='';
+  function header(){
+    const button=$('#navAccount');
+    const avatar=$('#navAccount .jp-account-avatar');
+    if(!button||!avatar)return;
+    const badge=core.profileBadge(user);
+    button.dataset.accountState=mode?'cloud':user?'signed-in':'guest';
+    button.setAttribute('aria-label',mode?'Account, cloud save active':user?'Account, signed in':'Account');
+    $('#navAccount .jp-account-badge-status').hidden=!mode;
+    const initials=$('#navAccount .jp-account-initials');
+    initials.textContent=badge.initials;
+    initials.hidden=!badge.initials;
+    $('#navAccount .jp-account-person').toggleAttribute('hidden',!!badge.initials);
+    if(badge.photo===displayedPhoto)return;
+    displayedPhoto=badge.photo;
+    avatar.querySelector('img')?.remove();
+    if(!badge.photo)return;
+    const img=document.createElement('img');
+    img.alt='';img.width=28;img.height=28;img.referrerPolicy='no-referrer';img.decoding='async';img.hidden=true;
+    img.addEventListener('load',()=>{img.hidden=false;},{once:true});
+    img.addEventListener('error',()=>img.remove(),{once:true});
+    avatar.append(img);
+    img.src=badge.photo;
+  }
 
   function render(){
     const root=$('#accountView');if(!root)return;
@@ -74,7 +97,7 @@
   async function readCloud(){
     const x=await getClient(), u=await x.auth.getUser();
     if(u.error||!u.data.user){ready=false;user=null;status('Sign in with Google to check your cloud save.');return null;}
-    user=u.data.user;
+    user=u.data.user;header();
     const {data,error}=await x.from(table).select('version,payload').eq('user_id',user.id).maybeSingle();
     if(error)throw error;
     if(data&&!core.bundle(data.payload))throw new Error('Unknown save format');
