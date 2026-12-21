@@ -148,7 +148,7 @@ function send(c,d){
  const audit=G.audit(c,d);
  if(!audit.ok){Close.noteReview(d,audit);auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();window.JPMotion.to($('.audit-result'));return}
  const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
- const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),sentAt:Date.now()};
+ const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),stampColor:S.stampColor(game),sentAt:Date.now()};
  game.history.push(record);
  Filing.enqueue(game,record);
  delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);
@@ -158,7 +158,7 @@ function send(c,d){
  if(!hasFollow)Shift.queue(game);
  game.active=game.queue[0];
  notice='';auditReview=null;cleanMessage='';sound();save();render();
- openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp" style="--jp-receipt-color:'+esc(record.stampColor)+'">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
 }
 function invalidate(d){d.scan=null;d.signatures={};notice='';auditReview=null}
 document.addEventListener('click',e=>{
@@ -360,7 +360,7 @@ function addonEvent(e){
  if(view==='redaction'&&Redaction.handle(e,actions))return true;
  const ctx={game,save,render,openRecord,announce};
  if(view==='cabinet')return Filing.handle(e,ctx)===true||Cab.handle(e,ctx)===true;
- if(view==='stationery')return S.handle(e,ctx)===true;
+ if(view==='stationery')return S.handle(e,actions)===true;
  return false;
 }
 function previousEntry(n){
