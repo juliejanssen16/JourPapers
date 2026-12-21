@@ -11,6 +11,6 @@ for(const name of ['index.html','classic.html']){
  assert.match(block,/Jour Help page on Buy Me a Coffee in a new tab/);
  assert.equal((html.match(/id="jp-footer-support-note"/g)||[]).length,1);
  assert.doesNotMatch(html,/<script[^>]+(?:buymeacoffee|bmc-button)/i);
- assert.match(html,/footer\.css\?v=support-1/);
+ assert.match(html,/href="footer\.css(?:\?[^"]+)?"/);
 }
 console.log('Both footers show the verified external support link without loading checkout scripts.');

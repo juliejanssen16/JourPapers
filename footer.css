@@ -74,3 +74,35 @@
 .jp-footer-donate:focus-visible{outline:2px solid #602446;outline-offset:3px}
 .jp-footer-support small{color:#68445b;font-size:.81rem;line-height:1.4}
 .contrast .jp-footer-donate{border-color:currentColor}
+
+.jp-footer-creator {
+ display:grid;grid-template-columns:auto minmax(0,1fr) max-content;align-items:center;
+ gap:.62rem 1rem;margin:0 clamp(.85rem,2.4vw,1.8rem) .9rem;
+ padding:.69rem .82rem;color:#573049;background:#fff7fb;
+ border:1px solid #e6bed5;border-radius:.85rem;
+}
+.jp-footer-creator-badge {
+ display:grid;place-items:center;min-width:2.55rem;min-height:2.55rem;
+ border-radius:.72rem;background:#f2d5e6;color:#783853;
+ font:700 1rem/1 Georgia,serif;letter-spacing:.04em;
+}
+.jp-footer-creator-copy {min-width:0}
+.jp-footer-creator-copy h2 {margin:.18rem 0 .22rem;color:#552c44;font:700 1.17rem/1.18 Georgia,serif}
+.jp-footer-creator-copy>p:last-child {margin:0;max-width:62ch;line-height:1.45;font-size:.92rem;overflow-wrap:anywhere}
+.jp-footer-creator-links {display:flex;flex-wrap:wrap;gap:.32rem;justify-content:flex-end}
+.jp-footer-creator-links a {
+ display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;
+ padding:.38rem .63rem;border:1px solid #c994b1;border-radius:.55rem;color:#71344f;background:#fff1f8;
+ font:750 .86rem/1.25 system-ui,sans-serif;text-decoration:underline;text-underline-offset:.2em;
+}
+.jp-footer-creator-links a:hover {background:#f5deeb;color:#4f233a}
+.jp-footer-creator-links a:focus-visible {outline:2px solid #693053;outline-offset:3px}
+.contrast .jp-footer-creator,.contrast .jp-footer-creator-links a {border-color:#876379;color:#442438}
+@media (max-width:740px) {
+ .jp-footer-creator {grid-template-columns:auto minmax(0,1fr)}
+ .jp-footer-creator-links {grid-column:2;justify-content:flex-start}
+}
+@media (max-width:370px) {
+ .jp-footer-creator {gap:.55rem;margin-inline:.6rem;padding:.57rem .65rem}
+ .jp-footer-creator-links {grid-column:1 / -1}
+}
