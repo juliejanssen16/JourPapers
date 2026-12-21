@@ -1,0 +1,258 @@
+'use strict';
+const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function read(){try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return {...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}}}catch{}return G.defaults()}
+let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,audio;
+const current=()=>G.makeCase(game.active), docket=c=>{
+ const d=game.cases[c.n]??(game.cases[c.n]=G.initial(c));
+ if(d.edition!==3){if(d.step===3)d.step=4;d.edition=3;d.scan=null;d.verify={};d.signer={};d.signatures={};d.compare=false;d.compareGroup='all';d.compared={};}
+ return d;
+};
+const stages=['Sort & tidy','Read & mark','Write report','Sign packet','Scan & send'], reportLabels={findings:'Findings',advice:'Advice / required corrections',follow:'Follow-up & next action',outcome:'Disposition'};
+const known=new Set(['name','reference','eventDate','area','evidence','qty','total','revision']);
+const severity={routine:'Routine',important:'Important',blocking:'Blocking'};
+const categoryOptions=sel=>'<option value="">Choose a department</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(sel===x.key?'selected':'')+'>'+x.name+'</option>').join('');
+const announce=t=>{$('#live').textContent=t};
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
+const loc=(c,k)=>c.pages.find(p=>p.lines.some(l=>l.key===k));
+const flagged=(d,id,c)=>Object.keys(d.pins).filter(k=>loc(c,k)?.id===id).length;
+const fmtTime=x=>new Date(x).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+const origIdx=(c,p)=>c.pages.findIndex(q=>q.id===p.src)+1;
+function sound(){if(!game.prefs.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio??=new A();if(audio.state==='suspended')audio.resume().catch(()=>{});const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(175,t);o.frequency.exponentialRampToValueAtTime(65,t+.14);v.gain.setValueAtTime(.043,t);v.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+.15)}catch{}}
+function render(){
+ Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
+ $('#deskGrid').hidden=view!=='desk';$('#archiveView').hidden=view!=='archive';
+ for(const [id,v] of [['navDesk','desk'],['navArchive','archive']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ $('#archiveCount').textContent=game.history.length;
+ $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
+ if(view==='archive'){renderArchive();return}
+ const c=current(),d=docket(c);renderTray();
+ $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?G.categories.find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="pill case-person">'+esc(c.nm)+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav>';
+ renderScreen(c,d);renderLedger(c,d);
+}
+const esc=escape;
+function renderTray(){
+ const select=$('#trayFilter');
+ select.innerHTML='<option value="all">All folders</option><option value="none">Unsorted only</option>'+G.categories.map(x=>'<option value="'+x.key+'">'+x.name+'</option>').join('');
+ select.value=trayFilter;
+ const tray=game.queue.filter(n=>trayFilter==='all'||(game.cases[n]?.category||'none')===trayFilter);
+ $('#docketList').innerHTML=tray.length?tray.map(n=>{const c=G.makeCase(n), d=game.cases[n],cat=G.categories.find(x=>x.key===d?.category);return '<button class="tray-folder '+(n===game.active?'active':'')+'" data-case="'+n+'" '+(n===game.active?'aria-current="true"':'')+'><span class="folder-glyph" aria-hidden="true">'+(cat?.icon??'▰')+'</span><span><strong>'+esc(c.event)+'</strong><small>'+c.id+' · '+esc(cat?.name??'Unsorted')+'</small></span></button>'}).join(''):'<p class="quiet tray-empty">No folders in this category.</p>';
+}
+function renderScreen(c,d){
+ const names=['Intake & cleanup','Dossier reader','Supervisor report','Sign the papers','Scan station'];
+ const tag=['PHYSICAL DESK','DOCUMENT REVIEW','CLERK’S WORKSHEET','SIGNING DESK','INTERNAL DISPATCH'][d.step];
+ $('#screen').innerHTML='<article class="panel stage"><div class="stage-head"><div class="eyebrow">'+tag+'</div><h3 tabindex="-1" id="stageTitle">'+names[d.step]+'</h3></div>'+(notice?'<p class="stage-notice" id="notice" role="status">'+esc(notice)+'</p>':'')+[()=>sortScreen(c,d),()=>reader(c,d),()=>report(c,d),()=>signDesk(c,d),()=>scanner(c,d)][d.step]()+'</article>';if(d.step===3)paintPads(d);
+}
+function sortScreen(c,d){
+ const status=G.clean(c,d);
+ const card=(p,i)=>{const src=c.pages.find(q=>q.id===p.src), label=src?.name??'Untitled scan';return '<li><span class="page-chip">'+(p.kind==='blank'?'—':String(origIdx(c,p)).padStart(2,'0'))+'</span><div class="scan-item-label"><strong>'+esc(label)+'</strong><small>'+esc(p.kind==='source'?(p.angle?'Upside down':'Original source'):p.kind==='duplicate'?'Second scan of this page':'Blank separator')+'</small></div><div class="scan-item-actions"><button class="tiny" data-move="'+p.id+'" data-dir="-1" aria-label="Move '+esc(label)+' earlier" '+(!i?'disabled':'')+'>↑</button><button class="tiny" data-move="'+p.id+'" data-dir="1" aria-label="Move '+esc(label)+' later" '+(i===d.packet.length-1?'disabled':'')+'>↓</button>'+(p.kind==='source'?'<button class="tiny" data-rotate="'+p.id+'" aria-label="Rotate '+esc(label)+'">↻</button>':'<button class="tiny" data-discard="'+p.id+'" aria-label="Recycle '+esc(label)+'">Recycle</button>')+'</div></li>'};
+ return '<div class="stage-body sort-body"><div class="intake-slip"><div class="eyebrow">'+c.id+' · INTAKE SLIP</div><h4>'+esc(c.cat.caseType)+'</h4><p>'+esc(c.context)+'</p><label for="category">Folder category</label><select id="category">'+categoryOptions(d.category)+'</select><small>Sort by the service requested, then use the tray filter to find your folders.</small></div><div class="section-top clean-heading"><div><div class="eyebrow">SCANNER HOPPER PREP</div><h4>Clean the packet</h4></div><span class="pill">'+d.packet.length+' sheets</span></div><p class="quiet">Recycle the duplicate and blank scan, rotate upside-down sheets, and put the numbered originals in order.</p><ol class="scan-list">'+d.packet.map(card).join('')+'</ol><div class="clean-status"><span>Non-source: <strong>'+status.junk+'</strong></span><span>Upside down: <strong>'+status.rotated+'</strong></span><span>Page order: <strong>'+(status.order?'ready':'mixed')+'</strong></span></div>'+(d.discarded.length?'<details class="recycle"><summary>Recycling tray ('+d.discarded.length+')</summary>'+d.discarded.map((p,i)=>'<button class="tiny" data-restore="'+i+'">Restore '+(p.kind==='blank'?'blank scan':'duplicate scan')+'</button>').join('')+'</details>':'')+'<section class="desk-clean"><div class="eyebrow">OPTIONAL DESK RESET</div><h4>Tidy the desktop</h4><div class="desk-mat" aria-label="Desk mat"><button class="mess smudge" data-tidy="ink" '+(d.tidied?.ink?'hidden':'')+' aria-label="Wipe the ink spot">Ink spot</button><button class="mess clips" data-tidy="clips" '+(d.tidied?.clips?'hidden':'')+'>Loose clips</button><button class="mess scraps" data-tidy="scraps" '+(d.tidied?.scraps?'hidden':'')+'>Paper scraps</button>'+(Object.keys(d.tidied??{}).length===3?'<span>✿ Desk clean and clear</span>':'')+'</div><p class="quiet">'+esc(cleanMessage||'Wipe the ink, put the clips away, and recycle the scraps.')+'</p></section><div class="stage-actions"><button class="primary" data-step="1">Open dossier reader</button></div></div>';
+}
+function allPages(c,d){return [...d.packet.map(p=>{const page=c.pages.find(q=>q.id===p.src);return {...(page??{name:'Blank separator',type:'Non-source scan',intro:'There is no document on this sheet.',p:[],lines:[]}),id:p.id,src:p.src,kind:p.kind,angle:p.angle}}),...c.refs]}
+function reader(c,d){
+ if(d.compare)return compareDesk(c,d);
+ const list=allPages(c,d),page=list.find(x=>x.id===d.doc)??list[0],at=list.indexOf(page), canMark=page.kind==='source';
+ const marked=Object.keys(d.pins);
+ return '<div class="reader-tools"><label for="docPage" class="sr">Dossier page</label><select id="docPage">'+list.map(x=>'<option value="'+x.id+'" '+(x.id===page.id?'selected':'')+'>'+esc((x.kind==='duplicate'?'Copy · ':x.id==='registry'?'Reference · ':'')+x.name)+(x.kind==='source'&&flagged(d,x.src,c)?' ('+flagged(d,x.src,c)+' marked)':'')+'</option>').join('')+'</select><button class="tiny" data-page="'+(list[at-1]?.id??'')+'" '+(!at?'disabled':'')+'>Previous</button><button class="tiny" data-page="'+(list[at+1]?.id??'')+'" '+(at===list.length-1?'disabled':'')+'>Next</button><button class="tiny compare-toggle" id="compareOpen">Compare data</button><button class="tiny" id="packetPrint">Print packet</button></div><div class="paper-bed"><article class="bureau-paper"><div class="paper-id"><span aria-hidden="true">✿</span><div><div class="eyebrow">PETALBROOK CIVIC OFFICE · '+c.id+'</div><small>'+esc(page.type)+(page.angle?' · scan needs rotation':'')+'</small></div></div><h4>'+esc(page.name)+'</h4><p class="lead">'+esc(page.intro)+'</p>'+page.p.map(x=>'<p>'+esc(x)+'</p>').join('')+(page.lines.length?'<dl class="dossier-fields">'+page.lines.map((l,i)=>'<div id="line-'+l.key+'" class="dossier-line '+(canMark&&marked.includes(l.key)?'is-marked':'')+'"><span class="line-id" aria-hidden="true">'+String(i+1).padStart(2,'0')+'</span><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd>'+(canMark?'<button class="mark-line" data-mark="'+l.key+'" aria-label="'+(marked.includes(l.key)?'Edit mark on ':'Mark ')+esc(l.label)+'">'+(marked.includes(l.key)?'Marked':'Mark')+'</button>':'')+'</div>').join('')+'</dl>':'')+'<div class="paper-end"><span>END OF SHEET</span><span>'+c.id+'</span></div></article></div><div class="stage-body stage-actions"><button class="secondary" data-step="0">Intake tray</button><button class="primary" data-step="2">Write report</button></div>';
+}
+function report(c,d){
+ return '<div class="stage-body report"><p class="quiet">Write this one yourself. The scanner includes your exact report alongside the cleaned packet and the error log.</p>'+worksheet(c,d)+'<div class="memo-paper"><div class="eyebrow">INTERNAL REVIEW MEMO · '+c.id+'</div><label for="outcome">Disposition</label><select id="outcome" data-memo="outcome"><option value="">Choose a disposition</option><option value="release" '+(d.memo.outcome==='release'?'selected':'')+'>Release for processing</option><option value="corrections" '+(d.memo.outcome==='corrections'?'selected':'')+'>Return for corrections</option></select>'+[['findings','Describe what you found, where you found it, and which reference you checked.'],['advice','State what should be corrected or why the packet can proceed.'],['follow','Who acts next, what do they need to do, and what should the desk retain?']].map(([k,h])=>'<label for="memo-'+k+'">'+reportLabels[k]+'</label><textarea id="memo-'+k+'" rows="4" maxlength="4000" data-memo="'+k+'" placeholder="'+esc(h)+'">'+esc(d.memo[k])+'</textarea>').join('')+'</div><div class="stage-actions"><button class="secondary" data-step="1">Back to evidence</button><button class="primary" data-step="3">Prepare signatures</button></div></div>';
+}
+function scanner(c,d){
+ const status=G.clean(c,d), scanned=d.scan, reportReady=G.reportCheck(d).length===0&&B.checkWorksheet(c,d.verify).ok;
+ const modelled=c.pages.length+2+(Object.keys(d.pins).length?1:0);
+ return '<div class="stage-body scan-stage"><div class="scanner-art" aria-label="Civic PaperScan 02"><div class="scanner-sheet" aria-hidden="true">'+(scanned?'SCAN READY':'PETALBROOK')+'</div><div class="scanner-unit"><div class="scanner-slot"></div><div class="scanner-bar"><span>PAPER<span>SCAN</span> / 02</span><strong>'+ (scanned?'● SCANNED':'○ STANDBY')+'</strong></div></div></div><div class="scanner-checks"><span class="pill">'+(d.category===c.cat.key?'✓ Category set':'Category needs review')+'</span><span class="pill">'+(!status.junk&&!status.rotated&&status.order?'✓ Packet clean':'Packet needs cleanup')+'</span><span class="pill">'+(reportReady?'✓ Worksheet and report ready':'Worksheet or report unfinished')+'</span><span class="pill">'+(signed(d)?'✓ Both signatures present':'Signatures needed')+'</span></div><div class="stage-actions scan-actions"><button class="secondary" id="loadScanner">'+(scanned?'Rescan packet':'Load packet & scan')+'</button>'+(scanned?'<strong class="scan-ready">'+scanned.pages+' pages scanned · '+esc(scanned.id)+'</strong>':'<span class="quiet">'+modelled+' outgoing pages once ready</span>')+'</div><details class="directory" id="directory"><summary>Open fictional recipient directory</summary><p>Copy these entries by hand. Nothing leaves the game.</p><dl>'+G.routeFields.map(([k,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(c.route[k])+'</dd></div>').join('')+'</dl></details><div class="routing-slip"><div class="eyebrow">DISPATCH / ROUTING SLIP</div><h4>Address the packet</h4><div class="route-fields">'+G.routeFields.map(([k,label])=>'<label for="route-'+k+'">'+esc(label)+'<input id="route-'+k+'" data-route="'+k+'" maxlength="100" autocomplete="off" spellcheck="false" value="'+esc(d.route[k])+'"></label>').join('')+'</div><label for="dispatchNote">Dispatch note <span class="quiet">(optional)</span></label><textarea id="dispatchNote" rows="2" maxlength="1500" placeholder="Add any handover instructions.">'+esc(d.dispatch)+'</textarea></div>'+(auditReview?showAudit(c,auditReview):'')+'<div class="stage-actions"><button class="primary" id="sendPacket" '+(!scanned?'disabled':'')+'>Send simulated dispatch</button></div><small class="quiet">Simulated internal delivery only. No emails or real files are sent.</small></div>';
+}
+function renderLedger(c,d){
+ const entries=Object.entries(d.pins);
+ $('#ledgerPanel').innerHTML='<div class="rail-head"><div class="eyebrow">02 · AUDIT STRIP</div><h2>Error log <span class="count">'+entries.length+'</span></h2></div><p class="quiet ledger-intro">Mark the exact source line. Add a classification, severity, and your own note.</p><div class="pin-list">'+(entries.length?entries.map(([k,a],i)=>{const page=loc(c,k), row=page?.lines.find(r=>r.key===k);return '<article class="pin-card '+esc(a.severity)+'"><span class="eyebrow">E-'+String(i+1).padStart(2,'0')+' · '+esc(severity[a.severity])+'</span><h4>'+esc(row?.label??k)+'</h4><small>'+esc(G.issueTypes[a.type]??a.type)+' · '+esc(page?.name)+'</small>'+(a.note?'<p>'+esc(a.note)+'</p>':'')+'<div class="pin-actions"><button class="text-btn" data-jump="'+k+'">View source</button><button class="text-btn" data-mark="'+k+'">Edit</button><button class="text-btn" data-remove="'+k+'">Remove</button></div></article>'}).join(''):'<div class="ledger-empty"><span aria-hidden="true">⌑</span><strong>No marks yet</strong><p>Open the dossier reader and mark a line if it needs correction.</p></div>')+'</div><div class="ledger-legend"><span>❀ Your annotations</span><span>Not included until scanned</span></div>';
+}
+function showAudit(c,z){
+ const line=k=>{const p=loc(c,k);return p?.lines.find(l=>l.key===k)?.label??k};
+ return '<div class="audit-result" role="status"><h4>Supervisor returned the packet</h4><p>Correct the items below, then rescan. Your report and routing are still here.</p><ul>'+z.missed.map(k=>'<li>Missed mark: <button class="text-btn" data-jump="'+k+'">'+esc(line(k))+'</button>. '+esc(c.answers[k].reason)+' Expected: '+esc(c.answers[k].want)+'.</li>').join('')+z.extra.map(k=>'<li>Not an error: <button class="text-btn" data-jump="'+k+'">'+esc(line(k))+'</button>.</li>').join('')+z.wrong.map(k=>'<li>Change the label for <button class="text-btn" data-jump="'+k+'">'+esc(line(k))+'</button> to '+esc(G.issueTypes[c.answers[k].kind])+'.</li>').join('')+(!z.disposition?'<li>Disposition should be '+(z.expected==='release'?'Release for processing':'Return for corrections')+'.</li>':'')+'</ul></div>';
+}
+function renderArchive(){
+ const query=archiveQuery.trim().toLowerCase(), items=game.history.slice().reverse().filter(e=>(archiveFilter==='all'||e.category===archiveFilter)&&(!query||[e.id,e.event,e.nm,e.receipt].join(' ').toLowerCase().includes(query)));
+ $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, exact notes and annotations from every packet you send.</p></div><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+x.name+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=G.makeCase(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><dl class="archive-report">'+['findings','advice','follow','outcome'].map(k=>'<div><dt>'+esc(reportLabels[k])+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):e.memo[k])+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
+}
+function openModal(title,body,cls=''){
+ const m=$('#modal');returnFocus=document.activeElement;
+ m.className=cls;m.innerHTML='<div class="dialog-head"><h2 id="modalTitle">'+esc(title)+'</h2><button data-close aria-label="Close dialog">×</button></div>'+body;
+ if(!m.open)m.showModal();
+}
+function buttonFocus(selector){$(selector)?.focus({preventScroll:true})}
+function openMark(c,d,k){
+ const page=loc(c,k), row=page?.lines.find(l=>l.key===k);if(!row)return;
+ const a=d.pins[k]??{};
+ openModal('Mark this line','<form id="markForm" class="modal-form" data-line="'+esc(k)+'"><p class="quiet">'+esc(page.name)+' · '+esc(row.label)+'</p><blockquote>'+esc(row.value)+'</blockquote><label for="issueType">Issue type</label><select required id="issueType"><option value="">Choose issue type</option>'+Object.entries(G.issueTypes).map(([t,l])=>'<option value="'+t+'" '+(a.type===t?'selected':'')+'>'+esc(l)+'</option>').join('')+'<option value="other" '+(a.type==='other'?'selected':'')+'>Other / query</option></select><label for="severity">Severity</label><select id="severity">'+Object.entries(severity).map(([t,l])=>'<option value="'+t+'" '+((a.severity??'routine')===t?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select><label for="markNote">Your note <span class="quiet">(optional)</span></label><textarea id="markNote" maxlength="1500" rows="3" placeholder="What is wrong and what reference proves it?">'+esc(a.note)+'</textarea><button class="primary" type="submit">Save mark</button></form>');
+}
+function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
+function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The eight source sheets and active register; solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
+function transition(s){const c=current(),d=docket(c);d.step=s;notice='';save();render();$('#stageTitle')?.focus();announce(stages[s]);}
+function setView(v){view=v;notice='';render();$('#'+(v==='desk'?'workbench':'archiveView')).focus();window.scrollTo(0,0)}
+function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');e.focus();e.scrollIntoView({block:'center'});}}
+function validatePrep(c,d){
+ const s=G.clean(c,d), missing=G.reportCheck(d), errors=[];
+ if(d.category!==c.cat.key)errors.push('sort the folder into the department named by the requested service');
+ if(s.junk)errors.push('recycle the duplicate or blank scans');
+ if(s.rotated)errors.push('rotate the remaining upside-down page');
+ if(!s.order)errors.push('put the numbered source pages in order');
+ if(missing.length)errors.push('complete '+missing.map(k=>reportLabels[k].toLowerCase()).join(', '));
+ const v=B.checkWorksheet(c,d.verify), names=keys=>keys.map(k=>B.fields.find(f=>f[0]===k)[1].toLowerCase()).join(', ');
+ if(v.missing.length)errors.push('fill worksheet fields: '+names(v.missing));
+ if(v.wrong.length)errors.push('check worksheet values: '+names(v.wrong));
+ if(!d.signer.name?.trim()||!d.signer.desk?.trim())errors.push('enter a fictional clerk name and desk code');
+ if(!signed(d))errors.push('draw a signature on both sheets');
+ return errors;
+}
+function scan(c,d){
+ const errors=validatePrep(c,d);
+ if(errors.length){notice='Before you can scan: '+errors.join('; ')+'.';render();$('#notice')?.scrollIntoView({block:'nearest'});return}
+ d.scan={id:'SCAN-'+String(c.n).padStart(5,'0'),pages:c.pages.length+2+(Object.keys(d.pins).length?1:0)};sound();notice='Scan complete. Check the directory and enter the routing slip.';save();render();buttonFocus('#loadScanner');
+}
+function send(c,d){
+ if(!d.scan||validatePrep(c,d).length){d.scan=null;notice='Finish the worksheet and signatures, then scan the packet before dispatch.';save();render();return}
+ const routing=G.routeCheck(c,d);
+ if(routing.length){notice='Routing slip needs attention: '+routing.map(k=>G.routeFields.find(f=>f[0]===k)[1]).join(', ')+'. Compare each field with the directory.';const open=$('#directory')?.open;render();$('#directory').open=!!open;$('#notice')?.scrollIntoView({block:'nearest'});return}
+ const audit=G.audit(c,d);
+ if(!audit.ok){auditReview=audit;d.scan=null;notice='The supervisor found something to revise.';save();render();$('.audit-result')?.scrollIntoView({block:'nearest'});return}
+ const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
+ game.history.push({n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,sentAt:Date.now()});
+ delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);game.queue.push(game.next++);game.active=game.queue[0];
+ notice='';auditReview=null;cleanMessage='';sound();save();render();
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp">FILED ✓</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p></div><div class="stage-actions"><button class="secondary" id="receiptArchive">View archive</button><button class="primary" data-close>Next dossier</button></div>');
+}
+function invalidate(d){d.scan=null;d.signatures={};notice='';auditReview=null}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const c=current(),d=docket(c);
+ if(b.hasAttribute('data-close')){$('#modal').close();return}
+ if(b.id==='navDesk'){setView('desk');return}
+ if(b.id==='navArchive'||b.id==='receiptArchive'){if($('#modal').open)$('#modal').close();setView('archive');return}
+ if(b.id==='navSettings'){openSettings();return}
+ if(b.id==='handbook'){openHandbook();return}
+ if(b.id==='compareOpen'||b.id==='compareClose'){d.compare=b.id==='compareOpen';save();renderScreen(c,d);buttonFocus(d.compare?'#compareGroup':'#compareOpen');return}
+ if(b.id==='runCompare'){for(const pair of visiblePairs(c,d))d.compared[pair[0]]=true;save();renderScreen(c,d);buttonFocus('#runCompare');announce('Comparison results shown');return}
+ if(b.id==='hideCompare'){d.compared={};save();renderScreen(c,d);buttonFocus('#runCompare');return}
+ if(b.id==='verifySheet'){const v=B.checkWorksheet(c,d.verify);const labels=ks=>ks.map(k=>B.fields.find(x=>x[0]===k)[1]).join(', ');const t=[v.missing.length?'Missing: '+labels(v.missing)+'.':'',v.wrong.length?'Recheck: '+labels(v.wrong)+'.':''].filter(Boolean).join(' ');$('#verifyStatus').textContent=t||'All worksheet fields checked. Ready to sign once the report is written.';return}
+ if(b.dataset.inkAction){inkAction(d,b.dataset.pad,b.dataset.inkAction);return}
+ if(b.dataset.manual!==undefined){selectManual(Number(b.dataset.manual));return}
+ if(b.id==='addIntake'){const n=game.next++;game.queue.push(n);game.active=n;trayFilter='all';notice='New dossier added to your tray.';auditReview=null;cleanMessage='';save();render();buttonFocus('[data-case="'+n+'"]');return}
+ if(b.dataset.case){game.active=Number(b.dataset.case);notice='';auditReview=null;cleanMessage='';save();render();buttonFocus('[data-case="'+game.active+'"]');return}
+ if(b.dataset.step!==undefined){transition(Number(b.dataset.step));return}
+ if(b.dataset.move){const i=d.packet.findIndex(x=>x.id===b.dataset.move),j=i+Number(b.dataset.dir);if(j<0||j>=d.packet.length||i<0)return;[d.packet[i],d.packet[j]]=[d.packet[j],d.packet[i]];invalidate(d);save();render();const sel='[data-move="'+b.dataset.move+'"][data-dir="'+b.dataset.dir+'"]';buttonFocus($(sel)?.disabled?'[data-move="'+b.dataset.move+'"][data-dir="'+(-Number(b.dataset.dir))+'"]':sel);announce('Page moved to position '+(j+1));return}
+ if(b.dataset.rotate){const p=d.packet.find(x=>x.id===b.dataset.rotate);if(!p)return;p.angle=p.angle?0:180;invalidate(d);save();render();buttonFocus('[data-rotate="'+p.id+'"]');announce(p.angle?'Page rotated upside down':'Page upright');return}
+ if(b.dataset.discard){const i=d.packet.findIndex(x=>x.id===b.dataset.discard&&x.kind!=='source');if(i<0)return;d.discarded.push(d.packet.splice(i,1)[0]);if(d.doc===b.dataset.discard)d.doc=d.packet[0].id;invalidate(d);save();render();announce('Non-source scan moved to recycling');return}
+ if(b.dataset.restore!==undefined){const i=Number(b.dataset.restore);if(!d.discarded[i])return;d.packet.push(d.discarded.splice(i,1)[0]);invalidate(d);save();render();announce('Scan restored to end of packet');return}
+ if(b.dataset.tidy){d.tidied??={};d.tidied[b.dataset.tidy]=true;cleanMessage={ink:'Ink wiped off the desk mat.',clips:'Clips sorted into the stationery drawer.',scraps:'Scraps recycled.'}[b.dataset.tidy];save();render();buttonFocus('.desk-mat button:not([hidden])');announce(cleanMessage);return}
+ if(b.dataset.page){d.compare=false;d.doc=b.dataset.page;save();renderScreen(c,d);buttonFocus('#docPage');return}
+ if(b.dataset.jump){jump(b.dataset.jump);return}
+ if(b.dataset.mark){openMark(c,d,b.dataset.mark);return}
+ if(b.dataset.remove){delete d.pins[b.dataset.remove];invalidate(d);save();render();buttonFocus('.pin-actions button');announce('Mark removed from the log');return}
+ if(b.id==='packetPrint'){printPacket(c);return}
+ if(b.id==='printNow'){window.print();return}
+ if(b.id==='loadScanner'){scan(c,d);return}
+ if(b.id==='sendPacket'){send(c,d);return}
+ if(b.id==='searchArchive'){archiveQuery=$('#archiveSearch').value;renderArchive();buttonFocus('#archiveSearch');return}
+});
+$('#modal').addEventListener('close',()=>{if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else if(view==='desk')$('#workbench').focus({preventScroll:true})});
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='markForm')return;e.preventDefault();
+ const c=current(),d=docket(c),k=e.target.dataset.line, type=$('#issueType').value;
+ if(!type)return;
+ d.pins[k]={type,severity:$('#severity').value,note:$('#markNote').value.trim()};invalidate(d);save();$('#modal').close();render();buttonFocus('[data-mark="'+k+'"]');announce('Mark saved to error log');
+});
+document.addEventListener('input',e=>{
+ const t=e.target,c=current(),d=docket(c);
+ if(t.dataset.memo!==undefined&&t.tagName==='TEXTAREA'){d.memo[t.dataset.memo]=t.value;invalidate(d);save();}
+ if(t.dataset.route){d.route[t.dataset.route]=t.value;save()}
+ if(t.dataset.verify){d.verify[t.dataset.verify]=t.value;invalidate(d);save();$('#verifyStatus').textContent='Not checked since the last edit.'}
+ if(t.dataset.signer){d.signer[t.dataset.signer]=t.value;invalidate(d);save();paintPads(d);updateInkStatus(d);}
+ if(t.id==='dispatchNote'){d.dispatch=t.value;save()}
+});
+document.addEventListener('change',e=>{
+ const t=e.target,c=current(),d=docket(c);
+ if(t.id==='trayFilter'){trayFilter=t.value;renderTray();return}
+ if(t.id==='compareGroup'){d.compareGroup=t.value;save();renderScreen(c,d);buttonFocus('#compareGroup');return}
+ if(t.id==='category'){d.category=t.value;invalidate(d);save();render();buttonFocus('#category');return}
+ if(t.id==='docPage'){d.compare=false;d.doc=t.value;save();renderScreen(c,d);buttonFocus('#docPage');return}
+ if(t.id==='outcome'){d.memo.outcome=t.value;invalidate(d);save();return}
+ if(t.id==='archiveCategory'){archiveFilter=t.value;archiveQuery=$('#archiveSearch').value;renderArchive();buttonFocus('#archiveCategory');return}
+ if(t.dataset.pref){game.prefs[t.dataset.pref]=t.checked;save();render();if(t.dataset.pref==='sound'&&t.checked)sound()}
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='archiveSearch'&&e.key==='Enter'){archiveQuery=e.target.value;renderArchive();buttonFocus('#archiveSearch')}});
+/* Additional bureau tools are initialized below. */
+const inkNames={review:'Verification worksheet & report',transmittal:'Outgoing transmittal'};
+const visiblePairs=(c,d)=>B.pairs(c).filter(row=>d.compareGroup==='all'||d.compareGroup===row[1]);
+function compareDesk(c,d){
+ const rows=visiblePairs(c,d);
+ return '<div class="stage-body compare-body"><div class="compare-head"><div><div class="eyebrow">REGISTER REVIEW · '+c.id+'</div><h4>Case comparison desk</h4></div><button class="secondary" id="compareClose">Back to documents</button></div><p class="quiet">Read the submitted and reference values side by side. Check the visible pairs when you want feedback. Nothing is marked or filled in for you.</p><div class="stage-actions compare-controls"><label>Show checks<select id="compareGroup">'+B.groups.map(([k,l])=>'<option value="'+k+'" '+(d.compareGroup===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label><button class="primary" id="runCompare">Check visible pairs</button><button class="secondary" id="hideCompare">Hide verdicts</button></div><div class="comparison-grid">'+rows.map(([key,group,title,submitted,expected,pass,ref])=>'<article class="compare-row"><div class="compare-title"><div><h4>'+esc(title)+'</h4><small>'+esc(ref)+'</small></div>'+(d.compared[key]?'<span class="compare-verdict '+(pass?'pass':'mismatch')+'">'+(pass?'✓ Meets rule':'! Needs review')+'</span>':'')+'</div><dl><div><dt>On file</dt><dd>'+esc(submitted)+'</dd></div><div><dt>Expected / allowed</dt><dd>'+esc(expected)+'</dd></div></dl><div class="stage-actions"><button class="tiny" data-jump="'+key+'" aria-label="Open source for '+esc(title)+'">Open source</button><button class="tiny" data-mark="'+key+'" aria-label="Mark source for '+esc(title)+'">'+(d.pins[key]?'Edit mark':'Mark source')+'</button></div></article>').join('')+'</div></div>';
+}
+function worksheet(c,d){
+ return '<div class="memo-paper verify-paper"><div class="eyebrow">OFFICIAL VERIFICATION WORKSHEET · '+c.id+'</div><h4>Transcribe the correct data</h4><p class="quiet">Use the active register and your own recalculation. Enter the official data rather than copying the applicant’s mistakes.</p><div class="verify-grid">'+B.fields.map(([k,l,h])=>'<div class="verify-field '+(k==='sourceNote'?'span-all':'')+'"><label for="verify-'+k+'">'+esc(l)+'</label>'+(k==='sourceNote'?'<textarea id="verify-'+k+'" data-verify="'+k+'" rows="2" maxlength="1600" aria-describedby="hint-'+k+'">'+esc(d.verify[k])+'</textarea>':'<input id="verify-'+k+'" data-verify="'+k+'" type="text" maxlength="150" autocomplete="off" spellcheck="false" aria-describedby="hint-'+k+'" value="'+esc(d.verify[k])+'">')+'<small id="hint-'+k+'">'+esc(h)+'</small></div>').join('')+'</div><div class="stage-actions"><button class="secondary" id="verifySheet">Check worksheet</button><span id="verifyStatus" class="quiet" role="status">No entries are filled automatically.</span></div></div>';
+}
+function signed(d){return Object.keys(inkNames).every(k=>B.validInk(d.signatures[k]))}
+function signDesk(c,d){
+ const out=d.memo.outcome==='release'?'Release for processing':d.memo.outcome==='corrections'?'Return for corrections':'No disposition yet';
+ const unfinished=G.reportCheck(d).length>0||!B.checkWorksheet(c,d.verify).ok;
+ return '<div class="stage-body signing"><p class="quiet">Sign both papers with a mouse, pen, touch, or the keyboard. Use a fictional name and invented ink mark, not a real signature. Changes to the signed paperwork clear its ink so you can sign the revised version.</p>'+(unfinished?'<p class="sign-warning">Your worksheet or written report is unfinished. You can practise your ink here, but any further report edits will clear it.</p>':'')+'<div class="route-fields signer-fields">'+[['name','Fictional clerk name'],['desk','Desk code of your choice']].map(([k,l])=>'<label for="signer-'+k+'">'+l+'<input type="text" id="signer-'+k+'" data-signer="'+k+'" maxlength="60" autocomplete="off" spellcheck="false" value="'+esc(d.signer[k])+'"></label>').join('')+'</div><p class="sign-keys"><strong>Keyboard pen:</strong> focus a pad, press <kbd>Space</kbd> to lower the pen, use the arrow keys to draw, then press <kbd>Space</kbd> to lift it.</p>'+Object.entries(inkNames).map(([k,n],i)=>'<section class="signature-paper"><div class="signature-header"><div><div class="eyebrow">SIGNATURE 0'+(i+1)+' · '+c.id+'</div><h4 id="signature-'+k+'">'+n+'</h4></div><span class="pill" data-ink-status="'+k+'">'+(B.validInk(d.signatures[k])?'✓ Signed':'Awaiting ink')+'</span></div><p>'+ (k==='review'?'I attest that the worksheet reflects the active register and that my report describes this packet.':'I certify that the outgoing packet is prepared for this disposition: <strong>'+esc(out)+'</strong>.')+'</p><canvas class="ink-pad" data-pad="'+k+'" width="720" height="250" tabindex="0" aria-labelledby="signature-'+k+'">Draw a fictional signature.</canvas><div class="stage-actions ink-controls"><button class="tiny" data-ink-action="undo" data-pad="'+k+'">Undo last stroke</button><button class="tiny" data-ink-action="clear" data-pad="'+k+'">Clear pad</button><span class="quiet" data-pen-status="'+k+'">Pen lifted</span></div></section>').join('')+'<div class="stage-actions"><button class="secondary" data-step="2">Back to report</button><button class="primary" data-step="4">Open scan station</button></div></div>';
+}
+const padStates=new WeakMap();
+const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
+function updateInkStatus(d){
+ for(const k of Object.keys(inkNames)){const e=$('[data-ink-status="'+k+'"]');if(e)e.textContent=B.validInk(d.signatures[k])?'✓ Signed':d.signatures[k]?.length?'Draw a longer mark':'Awaiting ink'}
+}
+function redrawPad(p,d,k){
+ const g=p.getContext('2d');if(!g)return;
+ const w=p.width,h=p.height;g.clearRect(0,0,w,h);
+ g.strokeStyle='#c9a0b7';g.lineWidth=1;g.setLineDash([6,7]);g.beginPath();g.moveTo(20,.76*h);g.lineTo(w-20,.76*h);g.stroke();g.setLineDash([]);
+ g.strokeStyle='#793759';g.fillStyle='#793759';g.lineWidth=3.7;g.lineJoin='round';g.lineCap='round';
+ for(const stroke of d.signatures[k]??[]){if(!stroke.length)continue;if(stroke.length===1){g.beginPath();g.arc(stroke[0][0]*w,stroke[0][1]*h,1.9,0,Math.PI*2);g.fill();continue}g.beginPath();stroke.forEach((v,i)=>{g[i?'lineTo':'moveTo'](v[0]*w,v[1]*h)});g.stroke()}
+ const ps=padStates.get(p);if(ps?.keyboard){g.strokeStyle='#9d3a68';g.lineWidth=1.5;g.beginPath();g.arc(ps.cursor[0]*w,ps.cursor[1]*h,6,0,Math.PI*2);g.stroke()}
+}
+function paintPads(d){
+ for(const p of document.querySelectorAll('canvas[data-pad]')){
+  const k=p.dataset.pad;
+  if(!padStates.has(p)){
+   const st={pointer:null,stroke:null,keyboard:false,cursor:[.18,.54]};padStates.set(p,st);
+   function point(ev){const b=p.getBoundingClientRect();return [clamp((ev.clientX-b.left)/b.width),clamp((ev.clientY-b.top)/b.height)]}
+   function begin(v){const ss=d.signatures[k]??(d.signatures[k]=[]);if(ss.length>=32)return;st.stroke=[v];ss.push(st.stroke);d.scan=null;redrawPad(p,d,k)}
+   function append(v){if(!st.stroke||st.stroke.length>=320)return;const q=st.stroke.at(-1),dist=Math.hypot(v[0]-q[0],v[1]-q[1]);if(dist<.003)return;if(dist>.09&&st.stroke.length<319)st.stroke.push([(q[0]+v[0])/2,(q[1]+v[1])/2]);st.stroke.push(v);redrawPad(p,d,k)}
+   function end(){st.stroke=null;st.pointer=null;updateInkStatus(d);save()}
+   p.addEventListener('pointerdown',e=>{if(e.button!==0||st.pointer!==null)return;p.focus();e.preventDefault();st.keyboard=false;st.pointer=e.pointerId;p.setPointerCapture?.(e.pointerId);begin(point(e))});
+   p.addEventListener('pointermove',e=>{if(st.pointer===e.pointerId)append(point(e))});
+   p.addEventListener('pointerup',e=>{if(st.pointer===e.pointerId){append(point(e));end()}});
+   for(const event of ['pointercancel','lostpointercapture'])p.addEventListener(event,e=>{if(st.pointer===e.pointerId)end()});
+   p.addEventListener('keydown',e=>{
+    if(![' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();st.keyboard=true;
+    if(e.key===' '){if(st.stroke){end();$('[data-pen-status="'+k+'"]').textContent='Pen lifted'}else{begin(st.cursor.slice());$('[data-pen-status="'+k+'"]').textContent='Pen down'}redrawPad(p,d,k);return}
+    const a=st.cursor.slice(),speed=e.shiftKey?.045:.023;
+    if(e.key==='ArrowLeft')a[0]-=speed;if(e.key==='ArrowRight')a[0]+=speed;if(e.key==='ArrowUp')a[1]-=speed*1.6;if(e.key==='ArrowDown')a[1]+=speed*1.6;
+    st.cursor=a.map(x=>clamp(x,.02,.98));if(st.stroke)append(st.cursor.slice());redrawPad(p,d,k);updateInkStatus(d);save();
+   });
+   p.addEventListener('blur',()=>{if(st.keyboard){if(st.stroke)end();st.keyboard=false;redrawPad(p,d,k);$('[data-pen-status="'+k+'"]').textContent='Pen lifted'}});
+  }
+  redrawPad(p,d,k);
+ }
+}
+function inkAction(d,k,kind){
+ const p=$('canvas[data-pad="'+k+'"]');if(!p)return;
+ const st=padStates.get(p);if(st){st.stroke=null;st.pointer=null;st.keyboard=false;}
+ if(kind==='clear')d.signatures[k]=[];else d.signatures[k]?.pop();
+ d.scan=null;redrawPad(p,d,k);updateInkStatus(d);save();announce(kind==='clear'?'Signature pad cleared':'Last stroke undone');
+}
+function archiveSigned(e){
+ if(!e.verify||!e.ink)return '';
+ const ink=k=>'<svg class="receipt-ink" viewBox="0 0 720 250" aria-label="'+esc(inkNames[k])+' signature" role="img">'+(e.ink[k]??[]).map(st=>'<polyline points="'+st.map(([x,y])=>Math.round(x*720)+','+Math.round(y*250)).join(' ')+'" fill="none" stroke="#793759" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>').join('')+'</svg>';
+ return '<details><summary>Signed verification worksheet</summary><p>Fictional clerk: <strong>'+esc(e.signer.name)+'</strong> · Desk '+esc(e.signer.desk)+'</p><dl class="archive-report">'+B.fields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.verify[k])+'</dd></div>').join('')+'</dl><div class="archived-ink">'+Object.entries(inkNames).map(([k,n])=>'<figure><figcaption>'+esc(n)+'</figcaption>'+ink(k)+'</figure>').join('')+'</div></details>';
+}
+function openHandbook(){
+ openModal('Clerk’s handbook','<p class="quiet">Petalbrook desk reference · Procedures, comparison rules and a fully worked practice example.</p><nav class="manual-toc" aria-label="Handbook contents">'+window.JourHandbook.map(([title],i)=>'<button data-manual="'+i+'" '+(i===0?'aria-current="true"':'')+'>'+String(i+1).padStart(2,'0')+' '+esc(title)+'</button>').join('')+'</nav><article id="manualPage" class="manual-page" tabindex="-1"></article>','handbook-modal');
+ selectManual(0,false);
+}
+function selectManual(i,focus=true){
+ const a=window.JourHandbook[i];if(!a)return;
+ for(const b of document.querySelectorAll('[data-manual]')){if(Number(b.dataset.manual)===i)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
+ $('#manualPage').innerHTML='<div class="eyebrow">HANDBOOK SECTION '+(i+1)+' / '+window.JourHandbook.length+'</div><h3>'+esc(a[0])+'</h3>'+a[1];
+ if(focus)$('#manualPage').focus();
+}
+render();save();
