@@ -10,7 +10,8 @@ for(const [collection,,profile] of C.collections){
  for(const n of [...Array.from({length:220},(_,i)=>i+1),4294967408,24000000001]){
   const g={next:n,queue:[],history:[],shiftProfile:'diagnostic'};
   assert.equal(Shift.queue(g,{confirmDiagnostic:true,collection}),n);
-  assert.equal(g.caseProfiles[n],profile);
+  assert.equal(g.caseProfiles[n],'diagnostic-study-'+collection);
+  g.caseProfiles[n]=profile; // preserve the previously released edition
   const c=R.createCase(G,n,g);
   assert.equal(c.dsm,true); assert.equal(c.profile,profile);
   assert.equal(c.pages.length,24);assert.equal(c.refs.length,7);
@@ -56,5 +57,5 @@ assert.equal(saved.ruling,'dsm-social');
 assert.equal(D.optionsFor(saved).length,5);
 const g={next:9,queue:[],shiftProfile:'diagnostic'};
 assert.equal(Shift.queue(g,{confirmDiagnostic:true,collection:'forged'}),9);
-assert.equal(g.caseProfiles[9],'diagnostic-dsm-mixed');
+assert.equal(g.caseProfiles[9],'diagnostic-study-mixed');
 console.log('1,110 cases across five collections; all ten diagnoses, defer/no match, stable revisions, and achievements.');

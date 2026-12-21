@@ -1,0 +1,30 @@
+.jp-wiki-cover {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:clamp(1rem,3vw,2rem);background:linear-gradient(130deg,#fff8fc,#f4dfea)}
+.jp-wiki-cover h2 {margin:.28rem 0;font:700 clamp(1.7rem,4vw,2.7rem)/1.1 var(--serif)}
+.jp-wiki-cover p {margin:.25rem 0;max-width:60ch;line-height:1.55}
+.jp-wiki-grid {display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,3fr);gap:1rem;margin-top:1rem;align-items:start}
+.jp-wiki-index,.jp-wiki-article {padding:clamp(.85rem,2.5vw,1.5rem);min-width:0}
+.jp-wiki-index form label {display:block;font-weight:650;margin-bottom:.3rem}
+.jp-wiki-index form div {display:flex;align-items:stretch;gap:.32rem}
+.jp-wiki-index input {flex:1;min-width:0;width:100%}
+.jp-wiki-index nav {display:grid;gap:.35rem}
+.jp-wiki-index button {min-height:2.75rem;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.jp-wiki-index button[aria-current] {border-color:#954368;background:#f8e4ef;font-weight:750}
+.jp-wiki-article h3 {font:700 clamp(1.45rem,3vw,2rem)/1.16 var(--serif);margin:.35rem 0;scroll-margin-top:7rem}
+.jp-wiki-article h4,.jp-study h4 {font-size:1.07rem;margin:.75rem 0 .28rem}
+.jp-wiki-article p {line-height:1.7;max-width:76ch;margin:.28rem 0 .72rem}
+.jp-wiki-deck {color:#753c5a;font-weight:650}
+.jp-wiki-practice {border:1px solid #e6bed5;border-radius:.72rem;padding:.65rem .82rem;background:#fff2fa}
+.jp-wiki-practice summary {cursor:pointer;font-weight:690}
+.jp-wiki-practice details {margin-top:.55rem}
+.jp-wiki-sources li {margin:.33rem 0}
+.jp-study {margin:1rem 0;min-width:0}
+.jp-study p {line-height:1.5}
+.jp-study fieldset {min-width:0;border:1px solid #dfbdcf;border-radius:.75rem;padding:.55rem .65rem;margin:.82rem 0;background:#fff8fc}
+.jp-study legend {font-weight:750;padding-inline:.35rem}
+.jp-study fieldset label {font-weight:400;display:flex;align-items:flex-start;gap:.55rem;margin:.18rem 0;min-height:2.5rem;padding:.44rem .38rem;cursor:pointer;line-height:1.38;border:1px solid transparent;border-radius:.45rem}
+.jp-study input[type=radio] {flex:none;inline-size:1.05rem;block-size:1.05rem;margin:.13rem 0 0;accent-color:#93476e}
+.jp-study fieldset label:has(input:checked) {background:#f6e2ee;border-color:#bf8eaa}
+.jp-study fieldset label:focus-within {outline:2px solid #804865;outline-offset:1px}
+body.contrast :is(.jp-wiki-cover,.jp-wiki-practice,.jp-study fieldset) {background:#fff;border-color:currentColor}
+@media(max-width:760px){.jp-wiki-grid {grid-template-columns:1fr}.jp-wiki-index nav {grid-template-columns:repeat(2,minmax(0,1fr))}body.jp-modern.prime .mast-in>nav #navAccount {grid-column:span 3}}
+@media(max-width:360px){.jp-wiki-index nav {grid-template-columns:1fr}}

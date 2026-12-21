@@ -1,11 +1,11 @@
 (function(root,factory){
- const moduleApi=factory(typeof module==='object'&&module.exports?require('./jp-dsm-casebook.js'):root.JPDSMCasebook);
+ const moduleApi=factory(typeof module==='object'&&module.exports?require('./jp-dsm-casebook.js'):root.JPDSMCasebook,typeof module==='object'&&module.exports?require('./jp-psych-study.js'):root.JPPsychStudy);
  if(typeof module==='object'&&module.exports)module.exports=moduleApi;
  else {
   root.JPDiagnostic=moduleApi;
   moduleApi.install(root.JPrime,root.BureauRef);
  }
-})(globalThis,function(Clinical){
+})(globalThis,function(Clinical,Study){
 'use strict';
 
 const profile='diagnostic';
@@ -396,7 +396,7 @@ const choicesFor=collection=>!collection||collection==='anxiety'?dsmRulings:coll
  ?[...dsmRulings.slice(0,3),...Clinical.labels,...dsmRulings.slice(3)]
  :[...Clinical.labels.filter(([id])=>Clinical.ids[collection]?.includes(id)),...dsmRulings.slice(3)];
 const optionsFor=c=>c?.dsm?choicesFor(c.collection):rulings;
-const dsmProfiles=new Map(Clinical.collections.map(([key,,profile])=>[profile,key]));
+const dsmProfiles=new Map(Clinical.collections.flatMap(([key,,profile])=>[[profile,key],['diagnostic-study-'+key,key]]));
 
 // Authored training scenarios, not a screening algorithm, scale, or reproduction of the DSM.
 // Each row has an authored response limited to the options for that one fictional case.
@@ -524,6 +524,7 @@ function addDsm(G,c,version=dsmProfile){
    'See the APA, CDC and NIMH references in How to play.'];
   c.pages.find(p=>p.id==='dx-observation').p[1]='Compare the summary with the timeline and differential note. A shared experience or a single observation is not enough to decide.';
  }
+ if(version.startsWith('diagnostic-study-'))c.study=Study.make(c.n,d);
  c.profile=version;
  c.dsm=true;
  c.ruling=d.answer;

@@ -13,7 +13,7 @@
  ];
  const allowed=new Set(options.map(([k])=>k));
  const diagnosticProfiles=new Map(Clinical.collections.map(([id,,profile])=>[id,profile]));
- const stored=new Set([...allowed,'diagnostic-ruling',...diagnosticProfiles.values()]);
+ const stored=new Set([...allowed,'diagnostic-ruling',...diagnosticProfiles.values(),...Clinical.collections.map(([id])=>'diagnostic-study-'+id)]);
  const current=game=>allowed.has(game?.shiftProfile)?game.shiftProfile:'surprise';
  const text=game=>options.find(([k])=>k===current(game))[2];
  function assign(game,n,requested=current(game)){
@@ -31,7 +31,7 @@
   const n=game.next++;
   const profile=current(game);
   assign(game,n,profile==='diagnostic'&&confirmDiagnostic!==true?'surprise':profile);
-  if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]=diagnosticProfiles.get(collection)??diagnosticProfiles.get('mixed');
+  if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]='diagnostic-study-'+(diagnosticProfiles.has(collection)?collection:'mixed');
   game.queue.push(n);
   return n;
  }
@@ -39,7 +39,7 @@
   if(!c.profile)return 'Original-size packet';
   if(c.profile==='linked')return 'Linked Dossiers';
   if(c.profile==='circulars')return 'Office Circulars';
-  if(c.profile==='diagnostic'||c.profile==='diagnostic-ruling'||[...diagnosticProfiles.values()].includes(c.profile))return 'Fictional diagnostic dossier';
+  if(c.profile==='diagnostic'||c.profile==='diagnostic-ruling'||[...diagnosticProfiles.values()].includes(c.profile)||c.profile.startsWith('diagnostic-study-'))return 'Fictional diagnostic dossier';
   if(c.complexity==='quiet')return 'Quiet Desk';
   if(c.complexity==='deep')return 'Deep Audit';
   return 'Standard audit';

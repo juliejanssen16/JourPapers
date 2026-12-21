@@ -7,6 +7,7 @@ const outcomes=new Set(),styles=new Set();let checked=0;
 for(const n of [...Array.from({length:190},(_,i)=>i+1),4294967408,24000000001]){
  const g={next:n,queue:[],shiftProfile:'diagnostic',history:[]};
  assert.equal(Shift.queue(g,{confirmDiagnostic:true,collection:'anxiety'}),n);
+ g.caseProfiles[n]=D.dsmProfile; // verify the preserved anxiety edition
  const casefile=R.createCase(G,n,g);
  assert.equal(casefile.profile,D.dsmProfile);
  assert.equal(Shift.describe(casefile),'Fictional diagnostic dossier');
