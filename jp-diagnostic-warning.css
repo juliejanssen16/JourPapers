@@ -14,3 +14,10 @@
 .jp-diagnostic-warning .stage-actions button:disabled {opacity:.55;cursor:not-allowed}
 body.contrast .jp-diagnostic-consent {background:#fff;border-color:currentColor}
 .jp-diagnostic-case-pill {background:#f9e4f0;color:#6b3355;border-color:#d6a5c1}
+.jp-diagnostic-report {margin-block:1rem;border-inline-start:.26rem solid #a2547c;min-width:0}
+.jp-diagnostic-report h3 {margin:.3rem 0 .45rem}
+.jp-diagnostic-report p {line-height:1.55}
+.jp-diagnostic-report label {display:block;margin-top:.85rem}
+.jp-diagnostic-report select,.jp-diagnostic-report textarea {display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.jp-diagnostic-report select {min-height:2.75rem;text-overflow:ellipsis}
+body.contrast .jp-diagnostic-report {border-inline-start-color:currentColor}

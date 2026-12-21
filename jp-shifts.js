@@ -9,15 +9,16 @@
   ['deep','Deep Audit','18 source sheets, more cleanup, and more cross-checks.'],
   ['linked','Linked Dossiers','19 source sheets and two separate records folders. Trace the approval and write one combined report.'],
   ['circulars','Office Circulars','19 source sheets. Investigate dated office rules, exceptions, and the correct review deadline.'],
-  ['diagnostic','Fictional Diagnostic Dossiers','Review fictional assessment paperwork for completeness. A warning opens every time you add a new diagnostic dossier.']
+  ['diagnostic','Fictional Diagnostic Dossiers','Review the evidence, make a fictional diagnosis, and write up your reasoning. A warning opens every time you add a new diagnostic dossier.']
  ];
  const allowed=new Set(options.map(([k])=>k));
+ const stored=new Set([...allowed,'diagnostic-ruling']);
  const current=game=>allowed.has(game?.shiftProfile)?game.shiftProfile:'surprise';
  const text=game=>options.find(([k])=>k===current(game))[2];
  function assign(game,n,requested=current(game)){
   if(!Number.isSafeInteger(n)||n<1)return null;
   if(!game.caseProfiles||typeof game.caseProfiles!=='object'||Array.isArray(game.caseProfiles))game.caseProfiles={};
-  if(!allowed.has(game.caseProfiles[n]))game.caseProfiles[n]=allowed.has(requested)?requested:'surprise';
+  if(!stored.has(game.caseProfiles[n]))game.caseProfiles[n]=allowed.has(requested)?requested:'surprise';
   return game.caseProfiles[n];
  }
  function fresh(game){
@@ -29,6 +30,7 @@
   const n=game.next++;
   const profile=current(game);
   assign(game,n,profile==='diagnostic'&&confirmDiagnostic!==true?'surprise':profile);
+  if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]='diagnostic-ruling';
   game.queue.push(n);
   return n;
  }
@@ -36,7 +38,7 @@
   if(!c.profile)return 'Original-size packet';
   if(c.profile==='linked')return 'Linked Dossiers';
   if(c.profile==='circulars')return 'Office Circulars';
-  if(c.profile==='diagnostic')return 'Fictional diagnostic dossier';
+  if(c.profile==='diagnostic'||c.profile==='diagnostic-ruling')return 'Fictional diagnostic dossier';
   if(c.complexity==='quiet')return 'Quiet Desk';
   if(c.complexity==='deep')return 'Deep Audit';
   return 'Standard audit';

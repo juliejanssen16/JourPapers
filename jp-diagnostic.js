@@ -306,16 +306,104 @@ function makeCase(G,n,baseMake){
  return {n,id,nm:applicant,cat,event,context,pages,refs,answers,checks,route,diagnostic:true,psychology:true,
   profile,complexity:'deep',packet:G.makePacket(pages,n,'deep')};
 }
+const rulingProfile='diagnostic-ruling';
+const rulings=[
+ ['rose','Rose Echo Pattern'],['silver','Silver Drift Pattern'],['loop','Loopglass Pattern'],
+ ['none','No matching game diagnosis'],['defer','Defer: insufficient or conflicting evidence']
+];
+const rulingNotes=[
+ ['dxSupport','Supporting evidence','Cite two authenticated sheets and connect their observations to the rule you used. If deferring, name the gap or conflict.'],
+ ['dxDifferential','Alternative you considered','Name the next plausible game diagnosis or environmental explanation. Which observation ruled it out, or why is it unresolved?'],
+ ['dxNext','Fictional next step','Say what the simulated assessment team should record or confirm. Do not prescribe care or enter real health information.']
+];
+const rulingLabel=id=>rulings.find(([key])=>key===id)?.[1];
+function evaluate(e){
+ if(!e.complete||e.conflict)return 'defer';
+ if(e.fixture)return 'none';
+ const eligible=e.days>=4&&e.settings===2;
+ if(!eligible)return 'none';
+ if(e.rose&&e.silver)return e.linked?'loop':'defer';
+ return e.rose?'rose':e.silver?'silver':'none';
+}
+function caseEvidence(n){
+ const variants=[
+  [1,0,0,0,1,1,0,0],[0,1,0,0,1,1,0,0],[1,1,1,0,1,1,0,0],[1,1,0,0,1,1,0,0],
+  [1,0,0,1,1,1,0,0],[0,1,0,0,1,0,0,0],[1,0,0,0,0,1,0,0],[0,0,0,0,1,1,0,0],
+  [1,1,1,0,1,1,1,0],[0,1,0,0,1,1,0,1],[0,1,0,1,1,1,0,0],[0,0,0,0,1,1,1,0]
+ ];
+ const seed=(Math.imul((n>>>0)^0xa5cc29,0x45d9f3b)^Math.floor(n/4294967296))>>>0;
+ const [rose,silver,linked,fixture,long,two,missing,conflict]=variants[((seed^(seed>>>16))>>>0)%variants.length];
+ return {rose:!!rose,silver:!!silver,linked:!!linked,fixture:!!fixture,days:long?4+((seed>>>8)%6):2+((seed>>>8)%2),settings:two?2:1,complete:!missing,conflict:!!conflict};
+}
+function addRuling(G,c){
+ const e=caseEvidence(c.n);
+ const page=(id,name,intro,p,lines)=>({id,name,intro,p,lines});
+ const extra=[
+  page('dx-interview-extract','F-1 · Client interview extract',
+   'The transcript below is part of Petalbrook’s imaginary world. These events cannot occur in a real psychological assessment.',
+   [e.rose?'“When the rose chime ends, my own spoken word briefly hangs in the air as a pink double. It happens when I speak, not when someone else speaks.”':'“When the rose chime ended, I said my name twice. No pink double appeared either time.”',
+    e.silver?'“As I leave a silver square, my shadow waits behind until I take the next step.”':'“My shadow moved with me immediately when I left the silver square.”',
+    'The interview is a lead. Confirm each claimed event on the signed observation sheet instead of treating this account as the decision.'],
+   [line('dx-rule-interview','Authority','Client account · confirmation required')]),
+  page('dx-day-log','F-2 · Signed event diary',
+   'This verified summary counts days on which the Annex logged a simulation event or test session. Settings are the places with a documented session, not every room the client visited.',
+   ['The reference uses the signed diary for duration and setting. The Petrichor inventory on the earlier forms only checks storage and is irrelevant to your diagnosis.'],
+   [line('dx-rule-days','Distinct diary days',e.days),line('dx-rule-settings','Verified settings',e.settings===2?'Rose room and garden booth':'Rose room only')]),
+  page('dx-observation','F-3 · Witnessed observation and sequence',
+   e.complete?'The observer signed the outcomes below. An observed sequence is different from two reports placed next to each other.':'The signature strip is missing. The values shown are transcribed from an unsigned observer draft, not authenticated evidence.',
+   [e.linked?'The observer watched a pink speech double appear and the shadow lag immediately afterward in the same trial.':'No signed trial links a pink speech double to a shadow lag in one sequence.'],
+   [line('dx-rule-rose','Rose chime trial',e.rose?'Pink speech double observed':'No pink speech double'),line('dx-rule-silver','Silver square trial',e.silver?'Shadow lag observed':'No shadow lag'),line('dx-rule-sequence','Same-trial linkage',e.linked?'Observed in sequence':'Not observed'),line('dx-rule-attested','Observer attestation',e.complete?'Signed':'Missing')]),
+  page('dx-control','F-4 · Equipment control and review',
+   'A separate technician ran the room projection rig without the fictional client. Check this sheet before filing a conclusion.',
+   [e.fixture?'The technician reproduced all recorded effects with the room projector alone. With the projector disconnected, none of the effects could be reproduced.':'The technician checked playback and projection. The rig alone did not reproduce the claimed effects.',
+    e.conflict?'The signed independent read contradicts F-3 on whether the silver-square shadow lag occurred. Neither verified record supersedes the other.':'The independent read did not record a contradiction with the witnessed observation.'],
+   [line('dx-rule-control','Environmental explanation',e.fixture?'Confirmed projection artifact':'No projection artifact confirmed'),line('dx-rule-conflict','Independent signed conflict',e.conflict?'Unresolved':'None registered')])
+ ];
+ const cut=c.pages.findIndex(p=>p.id==='signoff');
+ c.pages.splice(cut,0,...extra);
+ c.pages.forEach((p,i)=>{p.type='Diagnostic dossier · '+String(i+1).padStart(2,'0');});
+ c.refs.push({...page('dx-rulebook','Fictional Diagnostic Desk Manual · Petalbrook only',
+  'These are invented diagnosis names for impossible events in the game’s world. This desk manual is not a real clinical standard and cannot be applied to people.',
+  ['Start with F-3 and F-4. If the required observation is unsigned or signed records conflict, defer. If a projection artifact fully explains the effects, file no matching game diagnosis.',
+   'Next check F-2: a matching diagnosis requires at least four distinct diary days and two verified settings. If either is below that, file no matching game diagnosis.',
+   'After those checks, use the signed observation: Rose Echo Pattern means a pink speech double alone; Silver Drift Pattern means a shadow lag alone; Loopglass Pattern requires both, witnessed in sequence within the same trial.',
+   'If both effects are observed but there is no verified same-trial sequence, defer. If neither effect is observed, file no matching game diagnosis.',
+   'Document what supports the decision, which alternative you considered, and what the simulated team should record or verify next.'],
+  [line('dx-game-authority','Applies to','Petalbrook game diagnoses only')]),
+  folder:'Diagnosis desk manual',type:'Signed reference · retain at desk'});
+ const edit=(id,intro,p)=>Object.assign(c.pages.find(p=>p.id===id),{intro,p});
+ edit('safe','You play the fictional assessment reviewer. Verify the records, then use the Diagnosis Desk Manual to make a game-only diagnosis for the fictional client.',
+  ['Read F-1 through F-4 and the manual. A missing signature, unresolved conflict, or a confirmed equipment explanation changes which conclusion you can file.',
+   'In Write report, enter your diagnosis, supporting evidence, alternative considered, and next step. The ordinary disposition is separate: it only says whether the submitted documents need corrections.',
+   'Sign and dispatch the simulated packet. Never use this game as a real test or enter real health information.']);
+ const impression=c.pages.find(p=>p.id==='current-impression');
+ impression.intro='The signed specialist extract controls where the file goes. Its filing status is not a diagnosis. Work out the fictional assessment separately using F-1 to F-4.';
+ const signoff=c.pages.find(p=>p.id==='signoff');
+ signoff.p[1]='The file stays restricted until the paperwork audit. This earlier sign-off authenticates the routing record, not your fictional diagnosis.';
+ c.event='Fictional diagnostic assessment';
+ c.context='Review '+c.nm+'’s fictional assessment packet, then make an in-game diagnosis using the Petalbrook manual. No real conditions or tests are used.';
+ c.profile=rulingProfile;
+ c.ruling=evaluate(e);
+ c.packet=G.makePacket(c.pages,c.n,'deep');
+ return c;
+}
+function rulingCheck(c,memo={}){
+ if(!c?.ruling)return {missing:[],wrong:false};
+ const missing=[];
+ if(!rulingLabel(memo.dxRuling))missing.push('dxRuling');
+ for(const [key] of rulingNotes)if(!String(memo[key]??'').trim())missing.push(key);
+ return {missing,wrong:!!rulingLabel(memo.dxRuling)&&memo.dxRuling!==c.ruling};
+}
 function install(G,B){
  if(!G||!B||G.profiles.includes(profile))return;
  const ordinaryMake=G.makeCase;
- G.profiles.push(profile);
- G.makeCase=(n,opts)=>opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
+ G.profiles.push(profile,rulingProfile);
+ G.makeCase=(n,opts)=>opts?.profile===rulingProfile?addRuling(G,makeCase(G,n,ordinaryMake)):opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
  for(const [k,fn] of Object.entries({fieldsFor:()=>worksheet,groupsFor:()=>groups,values,pairs,checkWorksheet})){
   const regular=B[k];
   B[k]=(c,...args)=>c?.diagnostic?fn(c,...args):regular(c,...args);
  }
 }
-return {profile,install};
+return {profile,rulingProfile,install,rulings,rulingNotes,rulingLabel,evaluate,rulingCheck};
 });
 
