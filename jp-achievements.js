@@ -43,7 +43,7 @@
   ['reset-five','desk','A Little Ritual','Finish 5 full Desk Resets.','resets',5]
  ].map(([id,group,title,hint,metric,target])=>({id,group,title,hint,metric,target}));
  const departments=new Set(['parks','post','library','market']);
- const opinions=new Set(['rose','silver','loop','none','defer']);
+ const opinions=new Set(['rose','silver','loop','none','defer','dsm-panic','dsm-social','dsm-phobia','dsm-none']);
  const idOk=n=>Number.isSafeInteger(n)&&n>0;
  const num=x=>Number.isSafeInteger(x)&&x>=0?x:0;
  const object=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};

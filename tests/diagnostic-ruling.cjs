@@ -19,6 +19,7 @@ const seen=new Set();let revisions=0;
 for(const n of [...Array.from({length:260},(_,i)=>i+1),4294967408,24000000001]){
  const g={next:n,queue:[],shiftProfile:'diagnostic'};
  assert.equal(Shift.queue(g,{confirmDiagnostic:true}),n);
+ g.caseProfiles[n]=D.rulingProfile; // archived invented edition, not the new default
  const c=R.createCase(G,n,g);
  assert.equal(c.pages.length,24);
  assert.equal(c.refs.length,7);

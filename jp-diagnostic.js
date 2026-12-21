@@ -316,7 +316,7 @@ const rulingNotes=[
  ['dxDifferential','Alternative you considered','Name the next plausible game diagnosis or environmental explanation. Which observation ruled it out, or why is it unresolved?'],
  ['dxNext','Fictional next step','Say what the simulated assessment team should record or confirm. Do not prescribe care or enter real health information.']
 ];
-const rulingLabel=id=>rulings.find(([key])=>key===id)?.[1];
+const rulingLabel=id=>rulings.find(([key])=>key===id)?.[1]??dsmRulings.find(([key])=>key===id)?.[1];
 function evaluate(e){
  if(!e.complete||e.conflict)return 'defer';
  if(e.fixture)return 'none';
@@ -387,23 +387,145 @@ function addRuling(G,c){
  c.packet=G.makePacket(c.pages,c.n,'deep');
  return c;
 }
+const dsmProfile='diagnostic-dsm';
+const dsmRulings=[
+ ['dsm-panic','Panic Disorder'],['dsm-social','Social Anxiety Disorder'],['dsm-phobia','Specific Phobia'],
+ ['dsm-none','None of these diagnoses supported'],['defer','Defer: insufficient or conflicting evidence']
+];
+const optionsFor=c=>c?.dsm?dsmRulings:rulings;
+
+// Authored training scenarios, not a screening algorithm, scale, or reproduction of the DSM.
+// Each row has an authored response limited to the options for that one fictional case.
+const socialVignettes=[
+ ['I’m all right on the way to work. It’s the morning meeting I keep pulling out of. I’m scared the team will read my shaking as incompetence.',
+  'Invitations to lunch and speaking in meetings both bring on fear of being judged. The same activities are comfortable alone.',
+  'Declined to lead team meetings and stopped eating with coworkers.',
+  'Routine staff meetings and friendly lunches offered no documented pattern of ridicule. The clinician assessed the fear as disproportionate in this context.'],
+ ['I like the class material. The part I dread is reading out loud and seeing everyone turn to look at me.',
+  'Fear also arises when asking a cashier for help or being introduced to a new group. The feared outcome is embarrassment or rejection.',
+  'Moved to a different course to avoid participation and often leaves shops without asking for necessary help.',
+  'The instructor confirmed that reading tasks were supported and the class had not ridiculed the client. The assessor documented marked anxiety across ordinary low-risk interactions.']
+];
+const phobiaVignettes=[
+ ['an elevator','I’m fine in the lobby with other people. It’s the moment I see the elevator doors opening that I panic, even if nobody is with me.',
+  'Avoids elevators, takes the stairs, and has missed appointments on floors they cannot comfortably reach on foot.',
+  'No broader pattern of fearing places where help or escape might be unavailable. The fear is confined to riding an elevator with its particular motion and doors.',
+  'The elevators in the account were working normally. The intensity of the immediate response was out of proportion to the recorded risk.'],
+ ['a dog on a lead','I want to take the shortcut through the park, but even a quiet dog on a lead makes me turn back.',
+  'Takes a lengthy detour to avoid passing dogs and has stopped visiting friends whose dogs are kept nearby.',
+  'No fear of judgment or broader fear of places where help might be difficult to reach. The response is confined to dogs, including calm, restrained ones.',
+  'The record distinguishes ordinary caution around an aggressive animal from the marked fear immediately triggered by seeing a calm, restrained dog.'],
+ ['a low pedestrian bridge','I can take a train and speak in groups. I still can’t cross the footbridge even when I’m with someone I trust.',
+  'Avoids low footbridges and has repeatedly missed activities across the river.',
+  'The response is tied to height itself rather than social judgment, fear of panic in multiple places, or intrusive thoughts.',
+  'The events occurred on maintained bridges with barriers. The clinician assessed the reaction as disproportionate to the documented danger.']
+];
+function dsmStory(n){
+ const key=(Math.imul((n>>>0)^0x933eb0c7,0x45d9f3b)^Math.floor(n/4294967296))>>>0;
+ const draw=k=>((key^(key>>>16))>>>0)%k;
+ const set=draw(11), social=socialVignettes[(key>>>5)%socialVignettes.length], phobia=phobiaVignettes[(key>>>9)%phobiaVignettes.length];
+ const months=7+((key>>>17)%10), weeks=6+((key>>>16)%8);
+ const routine=['at the kitchen table','folding laundry at home','while reading quietly in a familiar room'][(key>>>13)%3];
+ const care='Signed clinician note: no better medical, medication/substance, or other psychiatric explanation was found in the fictional evaluation. This note is part of the authored case, not a test result.';
+ const source='Intake, dated timeline, and clinician sign-off agree';
+ const best=(answer,interview,setting,timing,impact,observation,comparison,medical=care,verified=source)=>({answer,interview,setting,timing,impact,observation,comparison,medical,verified});
+ if(set===0||set===8)return best('dsm-social',social[0],social[1],months+' months; fear usually recurs in these situations',social[2],social[3],
+  'Fast heartbeat and shaking occur in feared interactions. No recurrent unexpected attacks outside them were documented.');
+ if(set===1||set===9)return best('dsm-phobia',phobia[1],'Immediate fear almost every time '+phobia[0]+' is encountered or anticipated; this also happens alone.',
+  months+' months; consistent avoidance',phobia[2],phobia[4],phobia[3]);
+ if(set===2||set===10)return best('dsm-panic','I wasn’t already afraid of where I was. The fear came on hard and fast. Since the attacks I keep changing my plans in case it happens again.',
+  'Several attacks began without a predictable cue, including '+routine+' and during a quiet walk. They were not confined to a social situation or specific object.',
+  weeks+' weeks of ongoing concern and changes in routine after the first attack',
+  'Stopped exercising and canceled regular plans out of fear that physical sensations would set off another attack.',
+  'The signed interview describes repeated abrupt surges peaking within minutes, including pounding heart, sweating, shaking, breathlessness and dizziness.',
+  'They do not fear scrutiny, a particular object or fear being unable to get help in a broad range of situations. The concern centers on another unexplained attack.');
+ if(set===3)return best('defer',social[0],social[1],
+  'Only seven weeks are documented; the client and referral disagree on when the pattern began.',social[2],social[3],
+  'The reported fear centers on being judged. No recurring uncued episodes were recorded, but there is no verified earlier timeline.',care,'Earlier onset and persistence are not yet established');
+ if(set===4)return best('dsm-none','I was nervous about the first presentation, then comfortable after a couple of minutes. I gave the next one without much worry.',
+  'Ordinary nerves around a new presentation, without a persistent fear of evaluation. Other social activities are comfortable.',
+  'Two presentations over several weeks; no persistent pattern found','Attended all sessions as planned; no clinically significant distress or interference is documented.',
+  'The observation recorded brief nerves proportionate to a new task. There was no avoidance or sudden surge with multiple physical symptoms.',
+  'No specific phobic cue, recurrent unexpected attacks, or persistent fear of judgment is documented.');
+ if(set===5)return best('defer','These spells feel like something might be wrong in my body. It started around a change in my health, and I don’t know whether the two are related.',
+  'Some spells happened at rest without a clear psychological cue. The timing relative to the medical change has not been resolved.',
+  'Six weeks after the first episode; continued worry is documented','Has put off taking public transport alone and asked a friend to accompany them on errands.',
+  'Intake recorded several sudden episodes with racing heart, trembling, sweating and dizziness. The physical symptoms alone do not identify their cause.',
+  'There is no established ongoing fear of scrutiny or a single phobic object.',
+  'Medical assessment note: relevant history and results are pending. The fictional team has not ruled out a medical or medication-related explanation.','Medical review pending');
+ if(set===6)return best('dsm-none','It was frightening, but I haven’t had another attack and haven’t changed my routine. I’ve gone back to all the same places.',
+  'A single unexpected panic attack was recorded. No later unexpected attacks were found in follow-up.',
+  'Three months of follow-up with no recurrence or persistent worry','Normal attendance and activities resumed; there is no ongoing avoidance or significant impairment.',
+  'One abrupt surge peaking within minutes, with pounding heart, sweating, shaking and dizziness. An attack alone does not establish a disorder.',
+  'No persistent fear of scrutiny or a specific cue was found during the interview and follow-up.');
+ return best('defer','I avoid that room and usually leave as soon as the door closes. I’m not sure what I expect to happen.',
+  'Two authenticated interviews give different accounts: one records fear of the enclosed space itself and one records fear of being seen visibly distressed.',
+  months+' months of reported avoidance; the feared outcome remains unclear','Misses work sessions held in that room.',
+  'Both interviews report clear distress and avoidance. Neither supersedes the other, and no clarifying interview has been signed.',
+  'There are no documented unexpected attacks. The team still needs to clarify the context and feared outcome before making a choice.',care,'Signed accounts conflict on the main feared outcome');
+}
+function addDsm(G,c){
+ const d=dsmStory(c.n);
+ // Preserve the usual 20-sheet paperwork and four evidence positions. Older profiles retain their original content.
+ addRuling(G,c);
+ function replace(id,name,intro,p,lines){
+  Object.assign([...c.pages,...c.refs].find(x=>x.id===id),{name,intro,p,lines});
+ }
+ replace('dx-interview-extract','F-1 · Client interview extract',
+  'Fictional adult client. An intake worker recorded this first-person account. It is not a screening or self-report tool for the player.',
+  ['“'+d.interview+'”','The assessor recorded where and when the difficulty occurs before looking for a broader pattern. Do not infer the final opinion from a single quote.'],
+  [line('dx-case-context','Situations and triggers',d.setting),line('dx-case-source','Source','Signed fictional intake transcript')]);
+ replace('dx-day-log','F-2 · Symptom timeline and daily functioning',
+  'A follow-up summary distinguishes the length of the pattern from the date the person first contacted the Annex. Check the effect on everyday life.',
+  ['A symptom, a brief fear response, or a single upsetting event is not the same as a diagnosis. Compare the pattern over time with the client’s functioning.'],
+  [line('dx-case-time','Documented course',d.timing),line('dx-case-impact','Effect on daily life',d.impact)]);
+ replace('dx-observation','F-3 · Clinical interview summary',
+  'The fictional assessor recorded what was observed and what was reported without assigning a diagnosis. A signed observation does not settle a differential by itself.',
+  [d.observation,'Compare this summary with the timeline. A feature shared by several conditions, such as a racing heart, does not distinguish them by itself.'],
+  [line('dx-case-check','Cross-source status',d.verified)]);
+ replace('dx-control','F-4 · Differential and medical review',
+  'Read before deciding whether the documented pattern supports any of the options. Missing or contradictory information is not equivalent to a negative finding.',
+  [d.comparison,d.medical,'There may be explanations outside the choices offered in the game. A no-match result only refers to the three listed diagnoses.'],
+  [line('dx-case-scope','Review scope','Fictional clinical packet only')]);
+ replace('dx-rulebook','Anxiety differential · Petalbrook case reference',
+  'Original, simplified game reference using real DSM-5-TR diagnosis names. It is not the DSM, a diagnostic checklist, or a tool for real people.',
+  ['Panic Disorder: think about multiple unexpected panic attacks, followed by at least a month of concern about another attack or its consequences, or problematic changes in behavior. A single attack, or attacks only in response to a specific feared situation, do not establish this pattern.',
+   'Social Anxiety Disorder: ask what the person fears will happen when others can observe or evaluate them. Look for disproportionate, persistent fear of negative judgment, avoidance or marked distress in social settings, and meaningful distress or effects on daily life. These cases look for a pattern of at least six months, not passing nerves.',
+   'Specific Phobia: look for an immediate, disproportionate fear tied to a particular object or situation, usually avoided or endured with intense anxiety. The pattern is typically six months or longer and causes substantial distress or interferes with life. Ask whether the fear is better explained by social judgment, a broad fear of not being able to escape or get help, or another cause.',
+   'Defer if an essential part of the history is unknown, sources conflict, or a credible alternative has not been resolved. Use “None of these diagnoses supported” when the available evidence is sufficiently complete and does not support any of the three. Do not infer that a person has no mental-health concern.',
+   'Game reference sources: American Psychiatric Association DSM-5-TR overview and anxiety-disorder guide; National Institute of Mental Health panic and social anxiety guides; SAMHSA DSM-5 specific phobia comparison. Links are in How to play.'],
+  [line('dx-game-authority','Applies to','Authored fictional cases only')]);
+ Object.assign(c.pages.find(p=>p.id==='safe'),{
+  intro:'You play a fictional assessment reviewer. Verify the records, then write an opinion about this invented adult client using the Diagnosis desk manual.',
+  p:['Read all four evidence sheets. Weigh the course over time, how functioning is affected, and whether an alternative explanation remains open.',
+   'Write supporting evidence, the next plausible explanation you considered, and what the simulated team should document or clarify. The paperwork disposition is separate from the opinion.',
+   'Never enter real names, symptoms or health details. This simulation does not assess you or anyone else.']
+ });
+ c.event='Fictional diagnostic assessment · Anxiety clinic';
+ c.context='Review '+c.nm+'’s fictional file, compare the evidence, and write an in-game opinion. The diagnosis names are real; the client and records are invented.';
+ c.profile=dsmProfile;
+ c.dsm=true;
+ c.ruling=d.answer;
+ return c;
+}
 function rulingCheck(c,memo={}){
  if(!c?.ruling)return {missing:[],wrong:false};
  const missing=[];
- if(!rulingLabel(memo.dxRuling))missing.push('dxRuling');
+ const valid=optionsFor(c).some(([id])=>id===memo.dxRuling);
+ if(!valid)missing.push('dxRuling');
  for(const [key] of rulingNotes)if(!String(memo[key]??'').trim())missing.push(key);
- return {missing,wrong:!!rulingLabel(memo.dxRuling)&&memo.dxRuling!==c.ruling};
+ return {missing,wrong:valid&&memo.dxRuling!==c.ruling};
 }
 function install(G,B){
  if(!G||!B||G.profiles.includes(profile))return;
  const ordinaryMake=G.makeCase;
- G.profiles.push(profile,rulingProfile);
- G.makeCase=(n,opts)=>opts?.profile===rulingProfile?addRuling(G,makeCase(G,n,ordinaryMake)):opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
+ G.profiles.push(profile,rulingProfile,dsmProfile);
+ G.makeCase=(n,opts)=>opts?.profile===dsmProfile?addDsm(G,makeCase(G,n,ordinaryMake)):opts?.profile===rulingProfile?addRuling(G,makeCase(G,n,ordinaryMake)):opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
  for(const [k,fn] of Object.entries({fieldsFor:()=>worksheet,groupsFor:()=>groups,values,pairs,checkWorksheet})){
   const regular=B[k];
   B[k]=(c,...args)=>c?.diagnostic?fn(c,...args):regular(c,...args);
  }
 }
-return {profile,rulingProfile,install,rulings,rulingNotes,rulingLabel,evaluate,rulingCheck};
+return {profile,rulingProfile,dsmProfile,install,optionsFor,dsmRulings,rulings,rulingNotes,rulingLabel,evaluate,rulingCheck};
 });
 
