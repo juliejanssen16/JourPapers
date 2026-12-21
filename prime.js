@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Worked=window.JPWorkedReview;let workedContext=null;
 const DX=window.JPDiagnostic,Awards=window.JPAchievements,awardNotices=Awards.notices(document);
 let awardFilter='all';
 const Wiki=window.JPPsychWiki,Study=window.JPPsychStudy,PaperDrag=window.JPPaperDrag,ClinicalReports=window.JPClinicalReports;
@@ -145,7 +146,7 @@ function renderArchive(){
  const services='<nav class="jp-archive-services" aria-label="Archive services"><button type="button" class="jp-archive-service" data-archive-jump="retrieval"><strong>Archive Requests</strong><small>Find and certify the exact filed version.</small></button><button type="button" class="jp-archive-service" id="navRedaction"><strong>Redaction Desk</strong><small>Make a safe copy of fictional paperwork.</small></button><button type="button" class="jp-archive-service" data-archive-jump="closing"><strong>Closing Logbook</strong><small>Finish and lodge your final dispatch notes.</small></button><button type="button" class="jp-archive-service" data-archive-jump="dispatches"><strong>Dispatch records</strong><small>Search the original receipts and reports.</small></button></nav>';
  const searchable=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
  const query=searchable(archiveQuery), items=game.history.slice().reverse().filter(e=>(archiveFilter==='all'||e.category===archiveFilter)&&(!query||searchable([e.id,e.event,e.nm,e.receipt,e.scan?.id,e.route?.subject,e.categoryName,G.categories.find(cat=>cat.key===e.category)?.name,fmtTime(e.sentAt),utcTime(e.sentAt)].join(' ')).includes(query)));
- $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, notes and annotations from every packet you send. Earlier Civic Office files stay in the archive and share the same drawer index.</p></div>'+services+'<section id="jp-archive-retrieval" tabindex="-1" aria-label="Archive Requests">'+Retrieval.render(game,caseByN)+'</section>'+Close.archive(game)+'<h3 id="jp-archive-dispatches" tabindex="-1">Dispatch records</h3><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+Psych.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=caseByN(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><div class="stage-actions"><button class="secondary" data-archive-open="'+e.n+'">Open filed copy</button>'+Close.archiveActions(e)+Retrieval.archiveAction(game,e,caseByN)+'</div><dl class="archive-report">'+memoKeys(e.memo).map(k=>'<div><dt>'+esc(fieldLabel(c,k))+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):memoValue(e.memo,k,c))+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Dispatch time (UTC)</dt><dd>'+esc(utcTime(e.sentAt)||'Not recorded')+'</dd></div><div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
+ $('#archiveView').innerHTML='<section class="panel archive-prime"><div class="rail-head"><div class="eyebrow">RECORDS STORAGE</div><h2>Dispatch archive</h2><p class="quiet">Receipts, notes and annotations from every packet you send. Earlier Civic Office files stay in the archive and share the same drawer index.</p></div>'+services+'<section id="jp-archive-retrieval" tabindex="-1" aria-label="Archive Requests">'+Retrieval.render(game,caseByN)+'</section>'+Close.archive(game)+'<h3 id="jp-archive-dispatches" tabindex="-1">Dispatch records</h3><div class="archive-controls"><label>Department<select id="archiveCategory"><option value="all">All departments</option>'+Psych.categories.map(x=>'<option value="'+x.key+'" '+(archiveFilter===x.key?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><label>Find a packet<input id="archiveSearch" type="search" value="'+esc(archiveQuery)+'" placeholder="Case ID, applicant, receipt…"></label><button class="secondary" id="searchArchive">Search</button></div><div class="archive-records">'+(items.length?items.map(e=>{const c=caseByN(e.n);return '<details><summary><strong>'+esc(e.id+' · '+e.event)+'</strong><span class="pill">'+esc(e.receipt)+'</span></summary><p>'+esc(e.nm)+' · '+esc(c.cat.name)+' · '+esc(fmtTime(e.sentAt))+'</p><div class="stage-actions"><button class="secondary" data-archive-open="'+e.n+'">Open filed copy</button>'+Close.archiveActions(e)+Worked.button('prime:'+e.n)+Retrieval.archiveAction(game,e,caseByN)+'</div><dl class="archive-report">'+memoKeys(e.memo).map(k=>'<div><dt>'+esc(fieldLabel(c,k))+'</dt><dd>'+esc(k==='outcome'?(e.memo[k]==='release'?'Release for processing':'Return for corrections'):memoValue(e.memo,k,c))+'</dd></div>').join('')+'</dl><details><summary>Annotations ('+Object.keys(e.pins).length+')</summary>'+(Object.keys(e.pins).length?'<ul>'+Object.entries(e.pins).map(([k,p])=>'<li>'+esc((loc(c,k)?.lines.find(l=>l.key===k)?.label??k)+' · '+G.issueTypes[p.type]+' · '+severity[p.severity])+(p.note?' · '+esc(p.note):'')+'</li>').join('')+'</ul>':'<p>No errors marked.</p>')+'</details><details><summary>Routing slip & scan receipt</summary><dl class="archive-report">'+G.routeFields.map(([k,l])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(e.route[k])+'</dd></div>').join('')+'<div><dt>Dispatch time (UTC)</dt><dd>'+esc(utcTime(e.sentAt)||'Not recorded')+'</dd></div><div><dt>Scan</dt><dd>'+esc(e.scan.id)+' · '+e.scan.pages+' pages</dd></div><div><dt>Dispatch note</dt><dd>'+esc(e.dispatch||'None')+'</dd></div></dl></details>'+archiveSigned(e)+'</details>'}).join(''):'<p class="quiet">'+(game.history.length?'No packets match this search.':'Nothing has been dispatched yet.')+'</p>')+'</div></section>';
 }
 function openModal(title,body,cls=''){
  const m=$('#modal'), wasOpen=m.open;if(!wasOpen)returnFocus=document.activeElement;
@@ -206,7 +207,7 @@ function send(c,d){
  if(!hasFollow)Shift.queue(game);
  game.active=game.queue[0];
  notice='';auditReview=null;cleanMessage='';sound();save();render();
- openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp" style="--jp-receipt-color:'+esc(record.stampColor)+'">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp" style="--jp-receipt-color:'+esc(record.stampColor)+'">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+Worked.button('prime:'+record.n)+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
 }
 function enqueueIntake(confirmDiagnostic=false,collection){
  const n=Shift.queue(game,{confirmDiagnostic,collection});
@@ -435,7 +436,33 @@ function selectManual(i,focus=true){
  $('#manualPage').innerHTML='<div class="eyebrow">HANDBOOK SECTION '+(i+1)+' / '+window.JourHandbook.length+'</div><h3>'+esc(a[0])+'</h3>'+a[1];
  if(focus){window.JPMotion.reveal($('#manualPage'),'paper');window.JPMotion.to($('#manualPage'),'nearest',true);}
 }
+function workedEvent(e){
+ const t=e.target,trigger=e.type==='click'?t.closest?.('[data-worked-open]'):null;
+ if(trigger){
+  const key=trigger.dataset.workedOpen;
+  if(!/^prime:[1-9]\d*$/.test(key))return true;
+  const entry=game.history.find(r=>r.n===Number(key.slice(6)));
+  if(!entry)return true;
+  const c=caseByN(entry.n);
+  const model=Worked.prime(c,entry,game,{G,B,DX,Study,Close,fields:worksheetFields(c),pairs:Psych.pairs(c,B.pairs(c)),labels:k=>fieldLabel(c,k)});
+  workedContext={state:game,key,model};
+  openModal('Compare worked answers',Worked.render(model,game,key,entry.id+' · '+entry.receipt),'jp-worked-modal');
+  return true;
+ }
+ const mode=e.type==='input'&&t.matches('[data-worked-note]')?'note':e.type==='change'&&t.matches('[data-worked-grade]')?'grade':null;
+ if(!mode)return false;
+ const a=workedContext, parent=t.closest('[data-worked-entry]');
+ if(!a||a.state!==game||parent?.dataset.workedEntry!==a.key)return true;
+ const row=mode==='note'?t.dataset.workedNote:t.dataset.workedGrade;
+ if(!a.model.some(s=>s.rows.some(r=>r.id===row&&(mode==='note'||r.free))))return true;
+ if(Worked.edit(game,a.key,row,mode,t.value)){
+  save();
+  if(mode==='grade')$('#jp-worked-total').textContent=Worked.status(a.model,game,a.key);
+ }
+ return true;
+}
 function addonEvent(e){
+ if(workedEvent(e))return true;
  const actions={game,caseByN,openModal,save,render,announce,openRecord};
  if(Close.handle(e,actions))return true;
  if(view==='archive'&&Retrieval.handle(e,actions))return true;
@@ -464,7 +491,7 @@ function openRecord(n){
  const disposition=e.memo?.outcome==='release'?'Released for processing':'Returned for corrections';
  const marks=Object.entries(e.pins??{});
  const body='<div class="jp-file-copy"><div class="eyebrow">READ-ONLY DESK COPY · '+esc(e.receipt)+'</div><h3>'+esc(e.event)+'</h3><p class="quiet">'+esc(e.nm)+' · '+esc(disposition)+'</p><details class="jp-file-report" open><summary>Original supervisor report</summary><dl>'+labels.map(k=>'<div><dt>'+esc(fieldLabel(c,k))+'</dt><dd>'+esc(k==='outcome'?disposition:memoValue(e.memo,k,c)||'Not recorded')+'</dd></div>').join('')+'</dl></details><details class="jp-file-report"><summary>Original error log ('+marks.length+')</summary>'+(marks.length?'<ul>'+marks.map(([k,a])=>{const page=loc(c,k),line=page?.lines.find(l=>l.key===k);return '<li><strong>'+esc(line?.label??k)+'</strong> · '+esc(G.issueTypes[a.type]??a.type)+(line?' · <span>'+esc(line.value)+'</span>':'')+(a.note?'<p>'+esc(a.note)+'</p>':'')+'</li>'}).join('')+'</ul>':'<p>No errors were recorded.</p>')+'</details><label for="recordPaperSelect">Open a filed sheet</label><select id="recordPaperSelect">'+[...c.pages,...c.refs].map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('')+'</select><div id="jp-record-paper"></div></div>';
- openModal('Filed copy · '+e.id,body,'jp-record-modal');
+ openModal('Filed copy · '+e.id,body+'<div class="stage-actions">'+Worked.button('prime:'+e.n)+'</div>','jp-record-modal');
  updateRecordPaper(c.pages[0].id);
 }
 function updateRecordPaper(id){

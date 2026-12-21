@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s), JP=window.JP, saveKey='jourpapers-save-v1'
 const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const read=(fallback=JP.defaults())=>{if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(saveKey));if(q?.v===1&&Array.isArray(q.log)&&Number.isSafeInteger(q.shift)&&q.shift>=0)return {...JP.defaults(),...q,clinicalFromShift:Number.isSafeInteger(q.clinicalFromShift)&&q.clinicalFromShift>=0?q.clinicalFromShift:q.shift+1,prefs:{...JP.defaults().prefs,...q.prefs}}}catch{}return fallback};
 let state=read(), doc='form', view='desk', archiveFilter='all', feedbackKey='', hintKey='', canSave=true, audio;
+const Worked=window.JPWorkedReview;let workedContext=null;
 const stampName=s=>s==='approve'?'Approve':'Return';
 const caseAt=(s,i)=>JP.makeCase(s,i,s>=state.clinicalFromShift);
 const current=()=>caseAt(state.shift,Math.min(state.index,5));
@@ -62,7 +63,7 @@ function renderArchive(){
  const badges=[['❀','First stamp','File your first case.',state.log.length>0],['♧','Clear tray','File your first six cases.',state.log.length>=6],['▤','Eagle eye','Get three cases right first try in a row.',state.best>=3],['⌂','Town clerk','Finish all 24 story cases.',state.log.length>=24]];
  const list=state.log.slice().reverse().filter(e=>archiveFilter==='all'||e.stamp===archiveFilter);
  $('#archive').innerHTML='<div class="archive-shell"><section class="panel archive-head"><div class="eyebrow">PETALBROOK · RECORDS ROOM</div><h2>The filing cabinet</h2><p>'+state.log.length+' filed · '+firstTry()+' right first try · Best streak '+state.best+'</p><div class="badge-row">'+badges.map(([icon,name,desc,on])=>'<div class="badge '+(on?'':'locked')+'"><strong>'+icon+' '+esc(name)+'</strong><small>'+esc(desc)+'</small><small>'+ (on?'Earned':'Locked')+'</small></div>').join('')+'</div></section><section class="panel log"><div class="section-top"><div><div class="eyebrow">PAST CASES</div><h3>Filed documents</h3></div><label>Show <select id="archiveFilter">'+[['all','All stamps'],['approve','Approved'],['return','Returned']].map(([k,txt])=>'<option value="'+k+'" '+(archiveFilter===k?'selected':'')+'>'+txt+'</option>').join('')+'</select></label></div>'+
- (list.length?list.map(e=>{const [s,i]=e.key.split('-').map(Number),c=caseAt(s,i);return '<details><summary><strong>'+esc(c.number+' · '+c.m.type)+'</strong> <span class="pill">'+stampName(e.stamp)+'</span></summary><p>'+esc(c.form.name)+' · Shift '+(e.shift+1)+' · '+e.tries+' '+(e.tries===1?'review':'reviews')+'</p><p>'+ (e.issues.length?'Issues: '+esc(e.issues.map(k=>JP.rules(c).find(r=>r.key===k)?.label).join(', ')):'All checks passed.')+'</p>'+(e.note?'<p><strong>Notes:</strong> '+esc(e.note)+'</p>':'')+'</details>'}).join(''):'<p class="log-none">'+(state.log.length?'No filed cases match this filter.':'Your first filed case will appear here.')+'</p>')+'</section></div>';
+ (list.length?list.map(e=>{const [s,i]=e.key.split('-').map(Number),c=caseAt(s,i);return '<details><summary><strong>'+esc(c.number+' · '+c.m.type)+'</strong> <span class="pill">'+stampName(e.stamp)+'</span></summary><p>'+esc(c.form.name)+' · Shift '+(e.shift+1)+' · '+e.tries+' '+(e.tries===1?'review':'reviews')+'</p><p>'+ (e.issues.length?'Issues: '+esc(e.issues.map(k=>JP.rules(c).find(r=>r.key===k)?.label).join(', ')):'All checks passed.')+'</p>'+(e.note?'<p><strong>Notes:</strong> '+esc(e.note)+'</p>':'')+Worked.button('classic:'+e.key)+'</details>'}).join(''):'<p class="log-none">'+(state.log.length?'No filed cases match this filter.':'Your first filed case will appear here.')+'</p>')+'</section></div>';
 }
 function openModal(title,body){
  $('#modal').innerHTML='<div class="dialog-head"><h2 id="modalTitle">'+esc(title)+'</h2><button data-close aria-label="Close dialog">×</button></div>'+body;
@@ -88,9 +89,20 @@ function file(){
  state.log.push({key:c.key,shift:c.shift,stamp:d.stamp,issues:a.grade.expected,tries:a.tries,note:d.note});
  delete state.drafts[c.key];delete state.reviews[c.key];
  state.index++;doc='form';hintKey='';feedbackKey='';sound();save();render();const e=state.index<6?$('#tab-form'):$('#shiftEnd');window.JPMotion.reveal($('#work .panel'));window.JPMotion.to(e,'nearest',true);announce(c.number+' filed. '+(state.index===6?'Tray complete.':'Next case ready.'));
+ openModal('Case filed','<p>'+esc(c.number)+' was filed. Compare the answers now, or come back through the Archive later.</p><div class="review-actions">'+Worked.button('classic:'+c.key)+'<button type="button" class="primary" data-close>Continue</button></div>');
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a.brand');if(!b)return;
+ if(b.dataset.workedOpen){
+  const key=b.dataset.workedOpen;
+  if(!/^classic:\d+-\d+$/.test(key))return;
+  const entry=state.log.find(r=>r.key===key.slice(8));
+  if(!entry)return;
+  const [s,i]=entry.key.split('-').map(Number),c=caseAt(s,i),model=Worked.classic(c,entry,JP);
+  workedContext={state,key,model};
+  openModal('Compare worked answers',Worked.render(model,state,key,c.number+' · '+c.m.type));
+  $('#modalTitle').tabIndex=-1;$('#modalTitle').focus({preventScroll:true});return;
+ }
  if(b.matches('a.brand')){e.preventDefault();setView('desk');return}
  if(b.id==='navDesk'||b.dataset.view==='desk'){setView('desk');return}
  if(b.id==='navArchive'||b.dataset.view==='archive'){setView('archive');return}
@@ -111,11 +123,23 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
  const el=e.target;
+ if(editWorked(el,'grade'))return;
  if(el.dataset.mark){const c=current(),d=draft(c);d.marks=el.checked?[...new Set([...d.marks,el.dataset.mark])]:d.marks.filter(x=>x!==el.dataset.mark);feedbackKey='';save();$('#review')?.remove()}
  if(el.dataset.pref){state.prefs[el.dataset.pref]=el.checked;save();prefs();if(el.dataset.pref==='sound'&&el.checked)sound()}
  if(el.id==='archiveFilter'){archiveFilter=el.value;renderArchive();$('#archiveFilter')?.focus()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='notes'){draft(current()).note=e.target.value;save()}});
+function editWorked(el,mode){
+ const row=mode==='note'?el.dataset.workedNote:el.dataset.workedGrade;
+ if(!row)return false;
+ const a=workedContext;
+ if(!a||a.state!==state||el.closest('[data-worked-entry]')?.dataset.workedEntry!==a.key||
+  !a.model.some(s=>s.rows.some(r=>r.id===row&&(mode==='note'||r.free))))return true;
+ if(Worked.edit(state,a.key,row,mode,el.value)){
+  save();if(mode==='grade')$('#jp-worked-total').textContent=Worked.status(a.model,state,a.key);
+ }
+ return true;
+}
+document.addEventListener('input',e=>{if(editWorked(e.target,'note'))return;if(e.target.id==='notes'){draft(current()).note=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
  if(e.target.matches('[role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const ks=['form','ref','both'];const i=ks.indexOf(doc);setDoc(ks[e.key==='Home'?0:e.key==='End'?2:(i+(e.key==='ArrowRight'?1:2))%3],true);return}
  if(!state.prefs.keys||view!=='desk'||state.index>=6||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input, textarea, select, [contenteditable]'))return;
