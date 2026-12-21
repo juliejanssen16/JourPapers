@@ -1,0 +1,7 @@
+.jp-account-panel{max-width:760px;margin:1rem auto 1.4rem}
+.jp-account-body{padding:1rem clamp(.85rem,2vw,1.3rem)}
+.jp-account-body>p{margin:.65rem 0}
+.jp-account-body .pill{margin:.15rem 0 .25rem}
+.jp-account-panel .jp-account-note{padding:.69rem .77rem;background:#fff2f8;border:1px solid #e8c1d9;border-radius:8px;color:#693f56}
+.jp-account-actions{gap:.43rem .62rem}
+#jp-account-status:empty{display:none}

@@ -58,7 +58,8 @@
     const uid = (globalThis.crypto?.randomUUID?.() || (Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)));
     let count = 0, pending = [], saved = [], saving = false, previousWrite = performance.now(), suspended = false, focusLost = false, lastMove = -Infinity;
     const foreground = () => !suspended && !focusLost && document.visibilityState === 'visible' && document.hasFocus();
-    const canStore = () => window.JPPrivacy?.allowed() === true;
+    const cloud = () => window.JPAccount?.isCloudMode() === true;
+    const canStore = () => !cloud() && window.JPPrivacy?.allowed() === true;
     let sample = tracker(performance.now(),Date.now(),foreground());
     function loadSaved() {
       if(!canStore()) return;
@@ -98,6 +99,10 @@
     }
     function flush() {
       previousWrite=performance.now();
+      if(cloud()){
+        if(pending.length){saved=mergeIntervals(saved,pending);pending=[];window.JPAccount.changeTime(saved);}
+        return;
+      }
       if (!available || !canStore() || pending.length === 0) return;
       try {
         // Each batch has its own key: a second tab can never delete a batch that was still being appended to.
@@ -110,7 +115,7 @@
     function paint(r) {
       const t=timeText(total(mergeIntervals(saved,pending)));
       if(value.textContent!==t) value.textContent=t;
-      const state=!available?'Not saved: browser storage unavailable':!canStore()?(r.running?'Session only · not saved':'Paused · session only'):r.running?'Counting · saved automatically':r.idle?'Paused · idle':'Paused · window inactive';
+      const state=cloud()?(r.running?'Counting · cloud desk':'Paused · cloud desk'):!available?'Not saved: browser storage unavailable':!canStore()?(r.running?'Session only · not saved':'Paused · session only'):r.running?'Counting · saved automatically':r.idle?'Paused · idle':'Paused · window inactive';
       if(status.textContent!==state) status.textContent=state;
     }
     function step(wake=false, commit=false) {
@@ -124,8 +129,16 @@
       if(e.type==='pointermove'){const now=performance.now();if(now-lastMove<500)return;lastMove=now;}
       step(true);
     }
+    window.JPPlayClock={guestIntervals:()=>canStore()?mergeIntervals(saved,pending):[],flush:()=>step(false,true)};
     loadSaved();
+    window.addEventListener('jp-account-mode',e=>{
+      saved=e.detail.active?mergeIntervals(e.detail.intervals??[]):[];
+      pending=[];available=true;previousWrite=performance.now();
+      sample=tracker(performance.now(),Date.now(),foreground());
+      loadSaved();step(true);
+    });
     window.addEventListener('jp-saving-change',()=>{
+      if(cloud())return;
       saved=[];pending=[];available=true;previousWrite=performance.now();
       sample=tracker(performance.now(),Date.now(),foreground());
       loadSaved();step(true);

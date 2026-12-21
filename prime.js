@@ -14,7 +14,7 @@ const known=new Set(['name','reference','eventDate','area','evidence','qty','tot
 const severity={routine:'Routine',important:'Important',blocking:'Blocking'};
 const categoryOptions=sel=>'<option value="">Choose a department</option>'+G.categories.map(x=>'<option value="'+x.key+'" '+(sel===x.key?'selected':'')+'>'+x.name+'</option>').join('');
 const announce=t=>{$('#live').textContent=t};
-const save=(write=true)=>{if(!window.JPPrivacy?.allowed()){$('#saveMessage').textContent='Saving off. New progress stays in this tab.';return}if(!write){$('#saveMessage').textContent='Browser saving on.';return}try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
+const save=(write=true)=>{if(window.JPAccount?.isCloudMode()){if(write)window.JPAccount.changeGame(game);return}if(!window.JPPrivacy?.allowed()){$('#saveMessage').textContent='Saving off. New progress stays in this tab.';return}if(!write){$('#saveMessage').textContent='Browser saving on.';return}try{localStorage.setItem(key,JSON.stringify(game));$('#saveMessage').textContent='Auto-saved in this browser.'}catch{$('#saveMessage').textContent='Browser storage is full or unavailable. New changes may not survive a reload.'}};
 const loc=(c,k)=>c.pages.find(p=>p.lines.some(l=>l.key===k));
 const flagged=(d,id,c)=>Object.keys(d.pins).filter(k=>loc(c,k)?.id===id).length;
 const fmtTime=x=>new Date(x).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
@@ -24,12 +24,13 @@ function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
  S.apply(game,document.body);
  $('#deskGrid').hidden=view!=='desk';
- for(const key of ['archive','cabinet','stationery'])$('#'+key+'View').hidden=view!==key;
- for(const [id,v] of [['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ for(const key of ['archive','cabinet','stationery','account'])$('#'+key+'View').hidden=view!==key;
+ for(const [id,v] of [['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
  $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
  if(view==='archive'){renderArchive();return}
  if(view==='cabinet'){$('#cabinetView').innerHTML=Cab.render(game,esc);return}
+ if(view==='account'){window.JPAccount.render();return}
  if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
  const c=current(),d=docket(c);renderTray();
  $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?G.categories.find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="pill case-person">'+esc(c.nm)+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav>';
@@ -145,6 +146,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.archiveOpen){openRecord(Number(b.dataset.archiveOpen));return}
  if(b.dataset.returnReport){openRecord(Number(b.dataset.returnReport));return}
  if(b.dataset.returnCase){if($('#modal').open)$('#modal').close();game.active=Number(b.dataset.returnCase);auditReview=null;cleanMessage='';save();setView('desk');return}
+ if(b.id==='navAccount'){setView('account');return}
  if(b.id==='navSettings'){openSettings();return}
  if(b.id==='handbook'){openHandbook();return}
  if(b.id==='compareOpen'||b.id==='compareClose'){d.compare=b.id==='compareOpen';save();renderScreen(c,d);buttonFocus(d.compare?'#compareGroup':'#compareOpen');return}
@@ -308,7 +310,17 @@ function updateRecordPaper(id){
  $('#jp-record-paper').innerHTML='<article class="jp-copy-sheet"><div class="eyebrow">'+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>';
 }
 
+let guestSession=null, inCloudDesk=false;
+window.JPAccount.bridge(()=>inCloudDesk?guestSession:game);
+window.addEventListener('jp-account-mode',e=>{
+ if(e.detail.active&&!inCloudDesk)guestSession=game;
+ game=e.detail.active?e.detail.game:(guestSession??read());
+ inCloudDesk=e.detail.active;
+ if(!inCloudDesk)guestSession=null;
+ notice='';auditReview=null;cleanMessage='';render();save(false);
+});
 window.addEventListener('jp-saving-change',e=>{
+ if(window.JPAccount.isCloudMode())return;
  if(e.detail.restore){game=read(game);notice='';auditReview=null;cleanMessage='';render();}
  save(!e.detail.external);
 });
