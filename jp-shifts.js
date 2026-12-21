@@ -1,7 +1,7 @@
 (function(root,factory){
- const api=factory();
+ const api=factory(typeof module==='object'&&module.exports?require('./jp-dsm-casebook.js'):root.JPDSMCasebook);
  if(typeof module==='object'&&module.exports)module.exports=api;else root.JPShift=api;
-})(globalThis,function(){
+})(globalThis,function(Clinical){
  'use strict';
  const options=[
   ['surprise','Surprise Me','A mix of 14–18 source sheets, from tidy folders to demanding audits.'],
@@ -12,7 +12,8 @@
   ['diagnostic','Fictional Diagnostic Dossiers','Compare real DSM-5-TR diagnoses for an invented client and write up your reasoning. A warning opens every time you add a new diagnostic dossier.']
  ];
  const allowed=new Set(options.map(([k])=>k));
- const stored=new Set([...allowed,'diagnostic-ruling','diagnostic-dsm']);
+ const diagnosticProfiles=new Map(Clinical.collections.map(([id,,profile])=>[id,profile]));
+ const stored=new Set([...allowed,'diagnostic-ruling',...diagnosticProfiles.values()]);
  const current=game=>allowed.has(game?.shiftProfile)?game.shiftProfile:'surprise';
  const text=game=>options.find(([k])=>k===current(game))[2];
  function assign(game,n,requested=current(game)){
@@ -26,11 +27,11 @@
   for(const n of game.queue??[])assign(game,n,current(game)==='diagnostic'?'surprise':current(game));
   return game;
  }
- function queue(game,{confirmDiagnostic=false}={}){
+ function queue(game,{confirmDiagnostic=false,collection='mixed'}={}){
   const n=game.next++;
   const profile=current(game);
   assign(game,n,profile==='diagnostic'&&confirmDiagnostic!==true?'surprise':profile);
-  if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]='diagnostic-dsm';
+  if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]=diagnosticProfiles.get(collection)??diagnosticProfiles.get('mixed');
   game.queue.push(n);
   return n;
  }
@@ -38,7 +39,7 @@
   if(!c.profile)return 'Original-size packet';
   if(c.profile==='linked')return 'Linked Dossiers';
   if(c.profile==='circulars')return 'Office Circulars';
-  if(c.profile==='diagnostic'||c.profile==='diagnostic-ruling'||c.profile==='diagnostic-dsm')return 'Fictional diagnostic dossier';
+  if(c.profile==='diagnostic'||c.profile==='diagnostic-ruling'||[...diagnosticProfiles.values()].includes(c.profile))return 'Fictional diagnostic dossier';
   if(c.complexity==='quiet')return 'Quiet Desk';
   if(c.complexity==='deep')return 'Deep Audit';
   return 'Standard audit';

@@ -1,11 +1,11 @@
 (function(root,factory){
- const moduleApi=factory();
+ const moduleApi=factory(typeof module==='object'&&module.exports?require('./jp-dsm-casebook.js'):root.JPDSMCasebook);
  if(typeof module==='object'&&module.exports)module.exports=moduleApi;
  else {
   root.JPDiagnostic=moduleApi;
   moduleApi.install(root.JPrime,root.BureauRef);
  }
-})(globalThis,function(){
+})(globalThis,function(Clinical){
 'use strict';
 
 const profile='diagnostic';
@@ -316,7 +316,7 @@ const rulingNotes=[
  ['dxDifferential','Alternative you considered','Name the next plausible game diagnosis or environmental explanation. Which observation ruled it out, or why is it unresolved?'],
  ['dxNext','Fictional next step','Say what the simulated assessment team should record or confirm. Do not prescribe care or enter real health information.']
 ];
-const rulingLabel=id=>rulings.find(([key])=>key===id)?.[1]??dsmRulings.find(([key])=>key===id)?.[1];
+const rulingLabel=id=>rulings.find(([key])=>key===id)?.[1]??dsmRulings.find(([key])=>key===id)?.[1]??Clinical.labels.find(([key])=>key===id)?.[1];
 function evaluate(e){
  if(!e.complete||e.conflict)return 'defer';
  if(e.fixture)return 'none';
@@ -392,7 +392,11 @@ const dsmRulings=[
  ['dsm-panic','Panic Disorder'],['dsm-social','Social Anxiety Disorder'],['dsm-phobia','Specific Phobia'],
  ['dsm-none','None of these diagnoses supported'],['defer','Defer: insufficient or conflicting evidence']
 ];
-const optionsFor=c=>c?.dsm?dsmRulings:rulings;
+const choicesFor=collection=>!collection||collection==='anxiety'?dsmRulings:collection==='mixed'
+ ?[...dsmRulings.slice(0,3),...Clinical.labels,...dsmRulings.slice(3)]
+ :[...Clinical.labels.filter(([id])=>Clinical.ids[collection]?.includes(id)),...dsmRulings.slice(3)];
+const optionsFor=c=>c?.dsm?choicesFor(c.collection):rulings;
+const dsmProfiles=new Map(Clinical.collections.map(([key,,profile])=>[profile,key]));
 
 // Authored training scenarios, not a screening algorithm, scale, or reproduction of the DSM.
 // Each row has an authored response limited to the options for that one fictional case.
@@ -464,8 +468,10 @@ function dsmStory(n){
   'Both interviews report clear distress and avoidance. Neither supersedes the other, and no clarifying interview has been signed.',
   'There are no documented unexpected attacks. The team still needs to clarify the context and feared outcome before making a choice.',care,'Signed accounts conflict on the main feared outcome');
 }
-function addDsm(G,c){
- const d=dsmStory(c.n);
+function addDsm(G,c,version=dsmProfile){
+ const collection=dsmProfiles.get(version);
+ const expanded=collection!=='anxiety';
+ const d=expanded?Clinical.story(c.n,collection,dsmStory):dsmStory(c.n);
  // Preserve the usual 20-sheet paperwork and four evidence positions. Older profiles retain their original content.
  addRuling(G,c);
  function replace(id,name,intro,p,lines){
@@ -503,7 +509,22 @@ function addDsm(G,c){
  });
  c.event='Fictional diagnostic assessment · Anxiety clinic';
  c.context='Review '+c.nm+'’s fictional file, compare the evidence, and write an in-game opinion. The diagnosis names are real; the client and records are invented.';
- c.profile=dsmProfile;
+ if(expanded){
+  const [,label]=Clinical.collections.find(([key])=>key===collection);
+  c.collection=collection;
+  c.event='Fictional diagnostic assessment · '+(collection==='mixed'?'Mixed desk':label);
+  const differential=c.pages.find(p=>p.id==='dx-control');
+  differential.p[2]='A no-match result only refers to the choices offered. More than one diagnosis can occur in real life; this game asks for the best-supported primary opinion for this particular file.';
+  const reference=c.refs.find(p=>p.id==='dx-rulebook');
+  const anxiety=collection==='mixed'?reference.p.slice(0,3):[];
+  reference.name='Diagnostic differential · Petalbrook case reference';
+  reference.p=[...anxiety,...choicesFor(collection).map(([id])=>Clinical.notes[id]).filter(Boolean),
+   'Defer if an essential part of the history is unknown, sources conflict, or a plausible alternative is unresolved. Use “None of these diagnoses supported” if the evidence is sufficiently complete but does not support a listed option. Neither choice says there is no need for support.',
+   'Look at history, functional impact and alternatives, not a single symptom. Co-occurring diagnoses are possible. This limited game form is not a real clinical decision tool.',
+   'See the APA, CDC and NIMH references in How to play.'];
+  c.pages.find(p=>p.id==='dx-observation').p[1]='Compare the summary with the timeline and differential note. A shared experience or a single observation is not enough to decide.';
+ }
+ c.profile=version;
  c.dsm=true;
  c.ruling=d.answer;
  return c;
@@ -519,13 +540,13 @@ function rulingCheck(c,memo={}){
 function install(G,B){
  if(!G||!B||G.profiles.includes(profile))return;
  const ordinaryMake=G.makeCase;
- G.profiles.push(profile,rulingProfile,dsmProfile);
- G.makeCase=(n,opts)=>opts?.profile===dsmProfile?addDsm(G,makeCase(G,n,ordinaryMake)):opts?.profile===rulingProfile?addRuling(G,makeCase(G,n,ordinaryMake)):opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
+ G.profiles.push(profile,rulingProfile,...dsmProfiles.keys());
+ G.makeCase=(n,opts)=>dsmProfiles.has(opts?.profile)?addDsm(G,makeCase(G,n,ordinaryMake),opts.profile):opts?.profile===rulingProfile?addRuling(G,makeCase(G,n,ordinaryMake)):opts?.profile===profile?makeCase(G,n,ordinaryMake):ordinaryMake(n,opts);
  for(const [k,fn] of Object.entries({fieldsFor:()=>worksheet,groupsFor:()=>groups,values,pairs,checkWorksheet})){
   const regular=B[k];
   B[k]=(c,...args)=>c?.diagnostic?fn(c,...args):regular(c,...args);
  }
 }
-return {profile,rulingProfile,dsmProfile,install,optionsFor,dsmRulings,rulings,rulingNotes,rulingLabel,evaluate,rulingCheck};
+return {profile,rulingProfile,dsmProfile,collections:Clinical.collections,install,optionsFor,dsmRulings,rulings,rulingNotes,rulingLabel,evaluate,rulingCheck};
 });
 

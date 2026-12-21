@@ -21,3 +21,5 @@ body.contrast .jp-diagnostic-consent {background:#fff;border-color:currentColor}
 .jp-diagnostic-report select,.jp-diagnostic-report textarea {display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .jp-diagnostic-report select {min-height:2.75rem;text-overflow:ellipsis}
 body.contrast .jp-diagnostic-report {border-inline-start-color:currentColor}
+.jp-diagnostic-collection {display:block;margin:.7rem 0 .28rem;font-weight:650}
+#jp-diagnostic-collection {display:block;width:100%;min-width:0;min-height:2.75rem;margin-bottom:.8rem;text-overflow:ellipsis}
