@@ -1,0 +1,262 @@
+/* JourPapers × Julie Janssen: the portfolio's editorial design system.
+   Only application chrome: documents, stationery and saved state keep their own styles. */
+@media screen {
+  body.jp-modern {
+    --studio-bg:#fcfafb;
+    --studio-surface:#fff;
+    --studio-ink:#30232c;
+    --studio-muted:#665761;
+    --studio-accent:#a03569;
+    --studio-blush:#f4e6ed;
+    --studio-edge:#e8dee3;
+    --studio-gutter:clamp(16px,4vw,48px);
+    --studio-font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) {
+    background:var(--studio-bg);
+    color:var(--studio-ink);
+    font-family:var(--studio-font);
+  }
+  /* A shared portfolio-style identity and navigation, not a row of game buttons. */
+  body.jp-modern .mast {
+    background:#fcfafbf5;
+    border-bottom:1px solid var(--studio-edge);
+    backdrop-filter:blur(12px);
+  }
+  body.jp-modern .mast-in {
+    max-width:1480px;
+    min-height:76px;
+    padding-inline:var(--studio-gutter);
+    gap:12px 24px;
+  }
+  body.jp-modern .brand {gap:11px;min-width:0}
+  body.jp-modern .brand strong {
+    font:750 1.12rem/1.2 var(--studio-font);
+    letter-spacing:-.025em;
+  }
+  body.jp-modern .brand small {
+    display:block;
+    font:650 .61rem/1.3 var(--studio-font);
+    letter-spacing:.12em;
+    margin-top:3px;
+  }
+  body.jp-modern .brand .jp-brand-icon {
+    width:36px;border-radius:10px;
+    background:#f4e6ed;border-color:#e8d5df;
+  }
+  body.jp-modern .mast-in>nav>button:not(#navAccount),
+  body.jp-modern .mast-in>nav .jp-accessibility>button {
+    min-height:44px;
+    font-family:var(--studio-font);
+    font-weight:600;
+    padding-inline:clamp(7px,.75vw,12px);
+    border-radius:9px;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) .mast-in>nav>button:not(#navAccount)[aria-current] {
+    background:#f6e5ee;border-color:#efdae5;color:var(--studio-accent);
+  }
+  body.jp-modern .mast-in nav #navAccount {min-height:44px;font-weight:650;padding-inline:12px}
+  /* Editorial hero: airy display type beside an illustration in a blush frame.
+     Existing SVGs retain their original animations. */
+  body.jp-modern:not(.focus-bureau):not(.focus-mode) :is(.prime-banner,.welcome) {
+    display:grid;
+    grid-template-columns:minmax(0,1.08fr) minmax(240px,.72fr);
+    gap:14px clamp(28px,6vw,88px);
+    align-items:center;
+    position:relative;
+    isolation:isolate;
+    max-width:1160px;
+    min-height:0;
+    margin:0 auto;
+    padding:clamp(35px,5vw,68px) 0 clamp(30px,4.5vw,54px);
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    overflow:visible;
+  }
+  body.jp-modern :is(.prime-banner,.welcome)::after,
+  body.jp-modern .welcome::before {display:none}
+  body.jp-modern :is(.bannerCopy,.welcome-copy) {
+    grid-column:1;grid-row:1;
+    align-self:center;
+    padding:0;
+    min-width:0;
+  }
+  body.jp-modern :is(.bannerCopy,.welcome-copy) .eyebrow {
+    display:flex;align-items:center;gap:9px;
+    font-size:.72rem;line-height:1.55;font-weight:750;
+    letter-spacing:.13em;
+  }
+  body.jp-modern :is(.bannerCopy,.welcome-copy) .eyebrow::before {
+    content:"";width:23px;height:1px;flex:none;background:#c783a6;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.bannerCopy,.welcome-copy) h1 {
+    font-family:var(--studio-font);font-weight:780;
+    font-size:clamp(2.6rem,5.1vw,4.8rem);line-height:1;
+    letter-spacing:-.065em;
+    margin:12px 0 17px;color:var(--studio-ink);
+    max-width:14ch;
+  }
+  body.jp-modern .bannerCopy h1::after {
+    content:".";color:#d486ae;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) .welcome-copy h1 em {
+    font-style:normal;color:var(--studio-accent);
+  }
+  body.jp-modern :is(.bannerCopy,.welcome-copy) p {
+    color:var(--muted);
+    font-size:clamp(1rem,1.4vw,1.16rem);
+    line-height:1.65;
+    max-width:48ch;
+    margin:0 0 12px;
+  }
+  body.jp-modern .banner-pills {
+    grid-column:1;grid-row:2;
+    justify-content:flex-start;align-self:start;
+    max-width:none;gap:8px;
+  }
+  body.jp-modern :is(.banner-pills .pill,.welcome-copy .shift-pill) {
+    background:#f7f2f5;border:1px solid #e9dfe5;color:#5b4755;
+    border-radius:6px;padding:5px 9px;
+    font-size:.78rem;line-height:1.4;font-weight:600;
+  }
+  body.jp-modern:not(.focus-bureau):not(.focus-mode) :is(.blush-still,.welcome>.still) {
+    position:relative;grid-column:2;grid-row:1 / span 2;
+    inset:auto;width:100%;height:auto;
+    min-width:0;max-width:100%;max-height:none;opacity:1;
+    box-sizing:border-box;
+    background:var(--studio-blush);border:1px solid #e8d5df;
+    border-radius:23px;padding:clamp(14px,2.4vw,28px);
+    overflow:visible;justify-self:stretch;
+  }
+  body.jp-modern .welcome>.still {grid-row:1}
+  /* The portfolio's border-to-border information strip; always leave the actual
+     timer, saving choice and disclaimer controls available. */
+  body.jp-modern:not(.contrast):not(.high-contrast) .jp-clock-row {
+    background:transparent;border:0;border-block:1px solid var(--studio-edge);
+    border-radius:0;box-shadow:none;
+    margin:0 0 clamp(24px,3vw,42px);
+    padding:15px 0;
+  }
+  body.jp-modern .jp-clock-row #playtime-value {
+    font-family:var(--studio-font);font-weight:750;
+    font-variant-numeric:tabular-nums;letter-spacing:-.025em;
+    border:0;background:transparent;
+  }
+  body.jp-modern #jp-saving-toggle {border-radius:9px}
+  /* Keep the same three-column / responsive one-column desk. Distinguish the
+     workspace's interface from the actual simulated papers and desk materials. */
+  body.jp-modern :is(main,.mast-in) {padding-inline:var(--studio-gutter)}
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.panel,.stage) {
+    border:1px solid var(--studio-edge);
+    border-radius:18px;
+    background:white;
+    box-shadow:none;
+  }
+  body.jp-modern :is(.rail-head,.case-head,.stage-head,.work-head,.section-top,.desk-heading) :is(h2,h3),
+  body.jp-modern :is(.archive-head,.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner,.jp-rdx-head,.jp-account-head) :is(h1,h2,h3),
+  body.jp-modern :is(.guide-chapter,.jp-wiki-article) > h3,
+  body.jp-modern :is(.jp-cab-file,.jp-ach-card,.jp-stn-item) h3 {
+    font-family:var(--studio-font);
+    font-weight:720;letter-spacing:-.035em;
+    line-height:1.2;
+  }
+  body.jp-modern :is(.rail-head h2,.inbox .section-top h3,.stage-head h3) {
+    font-size:clamp(1.15rem,1.6vw,1.48rem);
+  }
+  body.jp-modern .case-head h2 {font-size:clamp(1.55rem,2.55vw,2.15rem)}
+  body.jp-modern :is(.rail-head,.stage-head,.work-head) {
+    padding:clamp(15px,1.65vw,24px);
+    border-radius:17px 17px 0 0;
+  }
+  body.jp-modern .case-head {
+    padding:clamp(16px,2vw,28px);
+    padding-bottom:16px;
+  }
+  body.jp-modern .step-nav {gap:7px;padding:0 clamp(12px,1.6vw,24px) 18px}
+  body.jp-modern:not(.contrast):not(.high-contrast) .step-nav button {
+    background:#fff;border-color:#e1d5dc;font-weight:600;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) .step-nav button[aria-current] {
+    background:#f2e1eb;border-color:#e0bdd1;color:var(--studio-accent);
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.primary,.secondary,.tiny) {
+    font-family:var(--studio-font);font-weight:650;
+    box-shadow:none;border-radius:9px;
+  }
+  body.jp-modern :is(.primary,.secondary) {min-height:44px}
+  body.jp-modern:not(.contrast):not(.high-contrast) .secondary {background:white;border-color:#ddcbd5}
+  body.jp-modern:not(.contrast):not(.high-contrast) .secondary:hover:not(:disabled) {
+    background:#f8ebf2;border-color:#c99eb6;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.tray-folder.active,.queue-item[aria-current="true"]) {
+    border-color:#e1bfd2;background:#f7eaf1;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner,.jp-rdx-head) {
+    background:transparent;border:0;border-bottom:1px solid var(--studio-edge);
+    border-radius:0;padding:clamp(20px,4vw,48px) 0;
+  }
+  body.jp-modern :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner) h2 {
+    font-size:clamp(2rem,4vw,3.55rem);
+    letter-spacing:-.045em;
+    line-height:1.1;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.guide-index,.guide-chapter,.jp-wiki-article,.jp-ach-card,.jp-stn-item,.jp-cab-file,.jp-archive-service,.jp-rdx-sheet) {
+    border-radius:16px;border-color:var(--studio-edge);
+    background-color:white;
+  }
+  body.jp-modern .jp-footer-card {max-inline-size:1160px}
+  body.jp-modern .jp-footer {padding-inline:var(--studio-gutter)}
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(button,a,select,input,textarea,summary):focus-visible {
+    outline-color:#bc6e99;outline-offset:3px;
+  }
+  body.jp-modern:is(.focus-bureau,.focus-mode) :is(.prime-banner,.welcome) {display:none}
+  body.jp-modern:is(.contrast,.high-contrast) .mast{background:#fff;border-color:var(--line)}
+}
+@media screen and (min-width:761px) and (max-width:1180px) {
+  body.jp-modern.prime .mast-in {flex-wrap:wrap;justify-content:flex-start;padding-block:12px;gap:8px}
+  body.jp-modern.prime .mast-in>nav {width:100%;justify-content:flex-start;gap:4px}
+}
+@media screen and (max-width:760px) {
+  body.jp-modern {--studio-gutter:clamp(12px,4vw,22px)}
+  body.jp-modern .mast-in {min-height:0;padding-block:12px;gap:10px}
+  body.jp-modern .brand small {font-size:.59rem}
+  body.jp-modern .mast-in>nav {gap:4px}
+  body.jp-modern .mast-in>nav>button:not(#navAccount),
+  body.jp-modern .mast-in>nav .jp-accessibility>button,
+  body.jp-modern .mast-in nav #navAccount {padding-inline:4px}
+  body.jp-modern:not(.focus-bureau):not(.focus-mode) :is(.prime-banner,.welcome) {
+    grid-template-columns:minmax(0,1fr);
+    gap:8px;padding:28px 0 25px;
+  }
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.bannerCopy,.welcome-copy) h1 {
+    font-size:clamp(2.4rem,9vw,3.7rem);max-width:16ch;margin:9px 0 13px;
+  }
+  body.jp-modern .banner-pills {grid-row:2}
+  body.jp-modern :is(.blush-still,.welcome>.still) {display:none}
+  body.jp-modern .jp-clock-row {margin-bottom:20px;padding:10px 0}
+  body.jp-modern :is(.rail-head,.stage-head,.work-head,.case-head) {padding:14px}
+  body.jp-modern .step-nav {padding-inline:12px}
+  body.jp-modern .jp-footer {padding-inline:var(--studio-gutter)}
+}
+@media screen and (max-width:390px) {
+  body.jp-modern .mast-in>nav :is(button,#jp-accessibility-toggle) {font-size:.78rem}
+  body.jp-modern .mast-in>nav #navAccount {grid-column:span 2}
+  body.jp-modern .brand small {letter-spacing:.075em}
+}
+/* Each already-existing view gets its own heading; don't repeat the large
+   welcome illustration above the shop, library, archive or account. */
+@media screen {
+  body.jp-modern main:has(#deskGrid[hidden]) .prime-banner,
+  body.jp-modern main:has(#desk[hidden]) .welcome {display:none}
+  body.jp-modern main:has(#deskGrid[hidden]) .jp-clock-row,
+  body.jp-modern main:has(#desk[hidden]) .jp-clock-row {margin-top:20px}
+  body.jp-modern:not(.contrast):not(.high-contrast) :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner,.jp-rdx-head) {
+    padding:clamp(20px,3vw,40px);
+    border-radius:17px 17px 0 0;
+  }
+  body.jp-modern .jp-footer :is(a,button,input,textarea):focus-visible {
+    outline-color:white;
+  }
+}
