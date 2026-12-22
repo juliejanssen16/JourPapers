@@ -260,3 +260,20 @@
     outline-color:white;
   }
 }
+
+@media screen {
+ body.jp-modern .mast-in>nav .jp-header-kofi {
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+  min-height:44px;min-width:0;padding:7px 10px;border:1px solid var(--line,#e8d5df);
+  border-radius:9px;color:var(--ink,#4e2639);background:var(--rose,#f7dce5);
+  font:650 .83rem/1.2 var(--studio-font);text-align:center;text-decoration:none;
+  transition:background 180ms ease,border-color 180ms ease;
+ }
+ body.jp-modern .mast-in>nav .jp-header-kofi:hover{border-color:currentColor}
+ body.jp-modern .mast-in>nav .jp-header-kofi:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ @media(min-width:761px) and (max-width:1320px){
+  body.jp-modern.prime .mast-in {flex-wrap:wrap;justify-content:flex-start;padding-block:12px;gap:8px}
+  body.jp-modern.prime .mast-in>nav {width:100%;justify-content:flex-start;gap:4px}
+ }
+ @media(max-width:760px){body.jp-modern .mast-in>nav .jp-header-kofi{padding-inline:4px;font-size:.78rem}}
+}

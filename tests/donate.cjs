@@ -5,6 +5,7 @@ for(const name of ['index.html','classic.html']){
  const html=fs.readFileSync(path.resolve(__dirname,src,name),'utf8');
  const block=html.match(/<div class="jp-footer-support">[\s\S]+?<\/div>/)?.[0];
  assert.ok(block,name+' displays a footer support link');
+ assert.match(html,/<a class="jp-header-kofi" href="https:\/\/ko-fi\.com\/H2H3BLIXY" target="_blank" rel="noopener noreferrer"/);
  assert.match(block,/href="https:\/\/ko-fi\.com\/H2H3BLIXY"/);
  assert.match(block,/target="_blank" rel="noopener noreferrer"/);
  assert.match(block,/aria-describedby="jp-footer-support-note"/);
