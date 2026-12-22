@@ -343,7 +343,7 @@
   function render(mode='desk',item=null,focus=true){
    section=mode;
    const s=state(getGame(),kind);
-   dialog.querySelector('.sp-tabs').innerHTML=order.map(k=>btn('select',desks[k].title,k===kind?'primary':'secondary','data-sp-desk="'+k+'" aria-pressed="'+(k===kind)+'"')).join('');
+   dialog.querySelector('.sp-tabs').innerHTML=order.map(k=>btn('select',desks[k].title,k===kind?'primary':'secondary','data-sp-desk="'+k+'" aria-pressed="'+(k===kind)+'"')).join('')+'<button type="button" class="secondary sp-redaction-entry" data-jp-open-redaction><strong>Redaction Desk</strong><small>Black out protected information · separate workspace</small></button>';
    if(mode==='ledger'){
     content.innerHTML='<p class="sp-kicker">'+esc(desks[kind].tag)+'</p><h3>Filing ledger</h3><p class="sp-sub">'+s.ledger.length+' filed · Original work stays unchanged</p>'+
      (!s.ledger.length?'<p>There are no filed copies at this desk yet.</p>':'<ol class="sp-ledger-list">'+s.ledger.slice().reverse().map(e=>'<li><div><strong>'+esc(e.id)+'</strong><span>'+esc(getCase(kind,e.n).title)+'</span></div>'+btn('archived','Open filed copy','secondary','data-sp-record="'+e.n+'"')+'</li>').join('')+'</ol>')+

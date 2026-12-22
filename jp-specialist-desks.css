@@ -57,3 +57,5 @@ body.large-bureau .sp-content p { font-size:1.08rem; }
  .sp-tabs>button { flex:1 1 43%; }
  .sp-actions>button { flex:1 1 auto; }
 }
+.sp-redaction-entry{display:grid;gap:.12rem;text-align:start;border-color:#c49bb2}
+.sp-redaction-entry small{font-size:.77rem;font-weight:500;line-height:1.35}

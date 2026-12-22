@@ -41,3 +41,12 @@ body.contrast :is(.jp-rdx-meta,.jp-rdx-sheet,.jp-rdx-line,.jp-rdx-manual,.jp-rdx
 }
 .jp-rdx-history-actions{display:flex;flex-wrap:wrap;gap:.45rem}
 .jp-rdx-history-actions button{min-height:2.75rem;text-align:start}
+.jp-rdx-progress{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.9rem;background:#fffafb}
+.jp-rdx-progress>div{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+.jp-rdx-progress progress{width:100%;height:.65rem;accent-color:var(--pink);margin:.55rem 0}
+.jp-rdx-progress p{margin:.25rem 0;color:var(--muted)}
+.jp-rdx-line-actions,.jp-rdx-page-controls{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.jp-rdx-line-actions button[aria-pressed=true]:is([data-jp-rdx="keep"],[data-jp-rdx="toggle"]){background:#6f3a56;color:white;border-color:#6f3a56}
+.jp-rdx-page-controls{justify-content:space-between;margin:.65rem 0}
+.jp-rdx-tabs .jp-rdx-tab-count{display:block;font-size:.75rem;line-height:1.35}
+@media(max-width:600px){.jp-rdx-line-actions{justify-content:flex-start}.jp-rdx-page-controls button{flex:1 1 36%}.jp-rdx-page-controls>span{font-size:.84rem}}

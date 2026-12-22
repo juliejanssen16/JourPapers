@@ -10,7 +10,7 @@ let wikiTopic='method',wikiQuery='',wikiReturn=null;
 const Psych=window.JPPsychology, Names=window.JPCaseNames, Close=window.JPCloseout, Retrieval=window.JPArchiveRequests, Redaction=window.JPRedaction;
 const seedDesk=(state,fresh=false)=>Psych.start(Names.start(state,fresh),fresh);
 function read(fallback=seedDesk(window.JPShift.fresh(G.defaults()),true)){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return seedDesk({...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}})}catch{}return fallback}
-let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio,diagnosticRequest=null;
+let game=read(),view='desk',redactionOrigin='specialist',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio,diagnosticRequest=null;
 const R=window.JPRevisions,S=window.JPStationery,Cab=window.JPCabinet,Shift=window.JPShift,Tabs=window.JPStickyTabs,Filing=window.JPPhysicalFiling;
 const caseByN=n=>{
  const c=R.createCase(G,n,game);
@@ -53,7 +53,7 @@ function render(){
  if(view==='guide')return;
  if(view==='wiki'){$('#wikiView').innerHTML=Wiki.render(wikiTopic,wikiQuery,wikiReturn===game.active);return;}
  if(view==='archive'){renderArchive();return}
- if(view==='redaction'){$('#redactionView').innerHTML='<div class="jp-archive-wayfinding"><button type="button" class="secondary" id="redactionBack">Back to archive</button></div>'+Redaction.render(game);return}
+ if(view==='redaction'){$('#redactionView').innerHTML='<div class="jp-archive-wayfinding"><button type="button" class="secondary" id="redactionBack">Back to '+(redactionOrigin==='archive'?'archive':'Specialist desks')+'</button><button type="button" class="text-btn" id="redactionToDesk">Return to my dossier</button></div>'+Redaction.render(game);return}
  if(view==='cabinet'){$('#cabinetView').innerHTML=Filing.render(game)+Cab.render(game,esc);return}
  if(view==='account'){window.JPAccount.render();return}
  if(view==='levels'){$('#levelsView').innerHTML=Levels.render(game,levelAdmin(),levelFilter);return}
@@ -190,7 +190,7 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The '+c.pages.length+' source sheets and desk references. Solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){sourceReturn=null;const c=current(),d=docket(c);d.step=s;notice='';save();render();window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to($('#stageTitle'),'nearest',true);announce(stages[s]);}
-function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='levels'&&location.hash!=='#levels')history.replaceState(null,'',location.pathname+location.search+'#levels');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='levels'&&location.hash==='#levels')||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='redaction'&&location.hash!=='#redaction')history.replaceState(null,'',location.pathname+location.search+'#redaction');else if(v==='levels'&&location.hash!=='#levels')history.replaceState(null,'',location.pathname+location.search+'#levels');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='levels'&&location.hash==='#levels')||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki')||(v!=='redaction'&&location.hash==='#redaction'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const fieldLabel=(c,k)=>(k==='dxRuling'?'Fictional diagnosis':Study.label(k)??DX.rulingNotes.find(([id])=>id===k)?.[1])??(k==='policy'&&c?.diagnostic?'Documentation completeness and handoff':reportLabels[k]);
 const worksheetFields=c=>Psych.worksheet(c,B.fieldsFor?.(c)??B.fields);
@@ -284,8 +284,17 @@ document.addEventListener('click',e=>{
  }
  if(b.id==='navGuide'){setView('guide');return}
  if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){setView('desk');return}
- if(b.id==='navRedaction'){setView('redaction');return}
- if(b.id==='redactionBack'){setView('archive');buttonFocus('#navRedaction');return}
+ if(b.hasAttribute('data-jp-open-redaction')||b.id==='navRedaction'){
+  redactionOrigin=b.id==='navRedaction'?'archive':'specialist';
+  const specialists=$('#jp-specialist-dialog');if(specialists.open)specialists.close();
+  setView('redaction');return;
+ }
+ if(b.id==='redactionToDesk'){setView('desk');return}
+ if(b.id==='redactionBack'){
+  if(redactionOrigin==='archive'){setView('archive');buttonFocus('#navRedaction');}
+  else {setView('desk');const opener=window.matchMedia('(max-width:700px)').matches?$('[data-jp-specialist-open]'):$('#jp-open-specialists');opener.focus({preventScroll:true});opener.click();}
+  return;
+ }
  if(b.dataset.archiveJump){
   const targets={retrieval:'#jp-archive-retrieval',closing:'#jp-closeout-queue-title',dispatches:'#jp-archive-dispatches'},dest=$(targets[b.dataset.archiveJump]||'#archiveView');
   if(dest){dest.tabIndex=-1;window.JPMotion.to(dest,'start',true);}
@@ -706,6 +715,7 @@ function openDeskAnchor(){
  if(location.hash==='#psych-wiki'){setView('wiki');return;}
  if(location.hash==='#achievements'){setView('achievements');return;}
  if(location.hash==='#levels'){setView('levels');return;}
+ if(location.hash==='#redaction'){redactionOrigin='specialist';setView('redaction');return;}
  openGuideAnchor();
 }
 openDeskAnchor();

@@ -4,14 +4,15 @@ const src=fs.existsSync(path.resolve(__dirname,'../dist/jp-redaction.js'))?'../d
 const R=require(src+'jp-redaction.js');
 const marksFor=c=>Object.fromEntries(R.fields(c).filter(f=>f.rule).map(f=>[f.id,{rule:f.rule,note:'This particular line needs to be withheld for the reason noted.'}]));
 assert.equal(Object.keys(R.policy).length,5);
+const keepFor=c=>Object.fromEntries(R.fields(c).filter(f=>!f.rule).map(f=>[f.id,true]));
 const signatures=new Set();
 for(let n=1;n<501;n++){
- const c=R.make(n);
+ const c=R.make(n,null,2);
  const rows=R.fields(c);
  signatures.add(rows.filter(f=>f.rule).map(f=>f.id).join('/'));
  assert.equal(rows.length,28);
  assert.equal(new Set(rows.map(f=>f.id)).size,28);
- assert.deepEqual(c,R.make(n),'same request keeps the same material after a reload');
+ assert.deepEqual(c,R.make(n,null,2),'same request keeps the same material after a reload');
  const rules=new Set(rows.filter(r=>r.rule).map(r=>r.rule));
  assert.equal(rules.size,5);
  const missing=R.audit(c,{});
@@ -40,7 +41,9 @@ assert.match(R.render({history:[dispatch]}),/JPX-00012-R3 · Markets &amp; Event
 const draft=game.redactionDesk.active;
 const c=R.make(draft.n,draft.origin);
 assert.equal(c.caseId,dispatch.id);
-assert.equal(draft.version,2);
+assert.equal(draft.version,3);
+assert.equal(R.fields(c).length,60);
+assert.equal(c.sheets.length,8);
 assert.equal(c.office,'Group Programs');
 assert.equal(R.make(draft.n,draft.origin,1).office,'Markets & Events');
 assert(!R.render(game).includes(dispatch.memo.findings));
@@ -49,17 +52,17 @@ const privateField=R.fields(c).find(x=>x.rule), openField=R.fields(c).find(x=>!x
 const marks=marksFor(c);
 delete marks[privateField.id];
 marks[openField.id]={rule:'C1',note:'Marked a public value for test.'};
-assert.deepEqual(R.audit(c,marks).issues.map(i=>i.type).sort(),['exposed','over']);
+assert.deepEqual(R.audit(c,marks,keepFor(c)).issues.map(i=>i.type).sort(),['exposed','over']);
 marks[privateField.id]={rule:'XXX',note:'short'};
-assert.deepEqual(R.audit(c,marks).issues.map(i=>i.type).sort(),['note','over','reason']);
-draft.marks=marksFor(c);
+assert.deepEqual(R.audit(c,marks,keepFor(c)).issues.map(i=>i.type).sort(),['note','over','reason']);
+draft.marks=marksFor(c);draft.kept=keepFor(c);
 draft.marks[privateField.id].note='<script>fictional reason</script>';
 assert(R.render(game).includes('&lt;script&gt;fictional reason&lt;/script&gt;'));
 assert(!R.render(game).includes('<script>fictional reason</script>'));
 let preserved=JSON.parse(JSON.stringify(game));
 assert.equal(R.finish(preserved)?.n,1);
 assert.equal(preserved.redactionDesk.active,null);
-assert.equal(preserved.redactionDesk.history[0].version,2);
+assert.equal(preserved.redactionDesk.history[0].version,3);
 assert.equal(preserved.redactionDesk.history[0].reasons[privateField.id].note,'<script>fictional reason</script>');
 assert.equal(preserved.active,15);
 assert.deepEqual(preserved.cases,{15:{untouched:true}});
@@ -75,7 +78,18 @@ assert.equal(R.finish(legacyGame).version,1);
 assert.match(R.render(legacyGame),/Markets &amp; Events/);
 assert(!R.render(legacyGame).includes('Group Programs'));
 assert.match(fs.readFileSync(path.resolve(__dirname,src,'jp-redaction.css'),'utf8'),/@media\(max-width:600px\)/);
-console.log('Redaction: diverse fictional policy outcomes, resuming drafts, final-dispatch reference, private rationale and sanitized release passed.');
+for(let n=1;n<=400;n++){
+ const c=R.make(n),rows=R.fields(c),marks=marksFor(c),kept=keepFor(c);
+ assert.equal(rows.length,60);assert.equal(new Set(rows.map(f=>f.id)).size,60);
+ assert.deepEqual(c,R.make(n),'new version remains deterministic');
+ assert(!R.audit(c,marks).ok,'new requests require explicit keep-visible decisions');
+ assert(R.audit(c,marks,kept).ok);const safe=R.publicCopy(c,marks,kept);
+ assert.deepEqual(safe,R.filedCopy(c));
+ for(const r of rows.filter(r=>r.rule)){assert(!R.copyText(c).includes(r.value),r.id);assert(!JSON.stringify(safe).includes(r.value),r.id);}
+}
+const old={redactionDesk:{next:2,active:{n:1,version:2,origin:null,page:0,marks:marksFor(R.make(1,null,2))},history:[]}};
+assert.equal(R.finish(old).version,2);
+console.log('Redaction: diverse fictional policy outcomes, resuming old and new drafts, 60-line explicit decisions, private rationale and sanitized release passed.');
 const browserGame={history:[]};
 const changes={save:0,draw:0,announcements:[],modal:[]};
 const context={game:browserGame,save(){changes.save++},render(){changes.draw++},announce(s){changes.announcements.push(s)},openModal(...args){changes.modal.push(args)}};
@@ -87,6 +101,7 @@ click('page','',3);assert.equal(browserGame.redactionDesk.active.page,3);
 click('check');assert(R.render(browserGame).includes('Copy needs another pass'));
 click('issue');assert.equal(changes.modal.length,0);
 const bCase=R.make(1,null);const privates=R.fields(bCase).filter(r=>r.rule);
+for(const line of R.fields(bCase).filter(r=>!r.rule))click('keep',line.id);
 for(const line of privates){click('toggle',line.id);fill(line.id,'rule',line.rule);fill(line.id,'note','Explain the redaction <secret test>');}
 assert(changes.save>20&&changes.draw>10);
 click('check');assert(R.render(browserGame).includes('Copy cleared for simulated release'));
