@@ -9,7 +9,7 @@ for(const file of ['index.html','classic.html']){
  assert.match(block,/created JourHelp to make information about mental health and neurodivergence easier/);
  assert.match(block,/href="https:\/\/jourhelp\.nl\/" target="_blank" rel="noopener noreferrer"/);
  assert.match(block,/href="https:\/\/juliejanssen\.nl\/" target="_blank" rel="noopener noreferrer"/);
- assert.match(html,/jp-footer-donate" href="https:\/\/buymeacoffee\.com\/juliejanssen"/);
+ assert.match(html,/jp-footer-donate" href="https:\/\/ko-fi\.com\/H2H3BLIXY"/);
  assert.equal((html.match(/id="jp-footer-creator-title"/g)||[]).length,1);
 }
-console.log('Both footers have the public creator note, two external links, and the unchanged Donate button.');
+console.log('Both footers have the public creator note, two external links, and the Ko-fi support button.');
