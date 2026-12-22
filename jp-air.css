@@ -1,0 +1,177 @@
+/* Airy workspace palette and spacing. Presentation only: keep controls, settings, and print intact. */
+@media screen {
+ body.jp-modern {
+  --ink:#2d2429;--muted:#64545e;--dark:#733450;--pink:#944565;
+  --line:#eadfe6;--b:#fbf9fa;--paper:#fff;
+  --air-paper:#fff;--air-mist:#fbf7f9;--air-rose:#f7edf2;--air-edge:#ded0d9;
+  --air-focus:#783052;--air-radius:1rem;
+  --air-gutter:clamp(.85rem,3.2vw,3rem);
+  --air-space:clamp(.95rem,2vw,1.8rem);
+  --jp-modern-wash:var(--air-rose);--jp-modern-rose:#f4e3ec;
+  --jp-modern-border:var(--air-edge);--jp-modern-shadow:0 2px 6px #39233306;
+  background:var(--b);line-height:1.55;
+ }
+ body.jp-modern :is(main,.mast-in,footer){max-inline-size:1560px;padding-inline:var(--air-gutter)}
+ body.jp-modern .mast{background:var(--air-paper);box-shadow:none}
+ body.jp-modern .mast-in{min-height:4.65rem;gap:.7rem 1.15rem}
+ body.jp-modern .mast-in>nav{gap:.22rem}
+ body.jp-modern .mast-in>nav>button:not(#navAccount),
+ body.jp-modern .mast-in>nav .jp-accessibility>button{padding-inline:.65rem;min-height:2.55rem}
+ body.jp-modern .mast-in>nav>button:not(#navAccount)[aria-current]{
+  background:var(--air-rose);border-color:transparent;color:var(--dark);
+ }
+ body.jp-modern .mast-in nav #navAccount{min-height:2.6rem;border-radius:.72rem}
+ body.jp-modern :is(.prime-banner,.welcome){
+  margin-block:clamp(1.05rem,2.4vw,2.1rem) .9rem;
+  background:linear-gradient(112deg,#fff 28%,#fcf9fb 63%,#f7eaf1);
+  border-color:var(--line);border-radius:1.32rem;box-shadow:none;
+  min-height:clamp(9.8rem,16vw,12rem);
+ }
+ body.jp-modern .prime-banner{padding:clamp(1.15rem,3vw,2.5rem);gap:1rem}
+ body.jp-modern .welcome-copy{padding-block:clamp(1.15rem,3vw,2.5rem)}
+ body.jp-modern :is(.bannerCopy,.welcome-copy){min-width:0}
+ body.jp-modern :is(.bannerCopy,.welcome-copy) h1{
+  font-size:clamp(2rem,4.4vw,3.65rem);letter-spacing:-.048em;font-weight:650;
+  line-height:1.07;margin:.34rem 0 .58rem;
+ }
+ body.jp-modern :is(.bannerCopy,.welcome-copy) p{max-inline-size:54ch;font-size:.98rem;line-height:1.58}
+ body.jp-modern .blush-still{
+  right:clamp(7.5rem,16vw,16rem);inset-block-end:0;max-height:10.3rem;opacity:.66;
+ }
+ body.jp-modern .banner-pills{gap:.4rem;max-inline-size:14rem;align-self:flex-end}
+ body.jp-modern :is(.banner-pills .pill,.shift-pill){
+  background:#fff;border-color:var(--line);font-size:.77rem;font-weight:650;
+ }
+ body.jp-modern .jp-clock-row{
+  background:var(--air-paper);padding:.55rem .85rem;margin-block:.1rem var(--air-space);
+  border-radius:.8rem;border-color:var(--line);
+ }
+ body.jp-modern .jp-clock-actions{gap:.36rem .7rem}
+ body.jp-modern :is(.desk-grid,.layout){gap:var(--air-space)}
+ body.jp-modern :is(.workbench,.left-column,.right-column){gap:clamp(.8rem,1.45vw,1.35rem)}
+ body.jp-modern :is(.panel,.stage){border-radius:var(--air-radius);box-shadow:0 3px 8px #39233305}
+ body.jp-modern :is(.rail-head,.stage-head,.work-head,.reader-tools){background:var(--air-paper)}
+ body.jp-modern .rail-head{padding:.96rem 1.05rem .8rem}
+ body.jp-modern .case-head{padding:clamp(.95rem,2.1vw,1.6rem);padding-block-end:.84rem;gap:.75rem}
+ body.jp-modern .case-head h2{line-height:1.16}
+ body.jp-modern .file-tab{border-radius:.68rem;background:var(--air-rose);color:var(--dark)}
+ body.jp-modern .step-nav{padding:0 clamp(.65rem,1.7vw,1.3rem) .75rem;gap:.42rem}
+ body.jp-modern .step-nav button{min-block-size:2.65rem;font-size:.82rem;line-height:1.26}
+ body.jp-modern .step-nav button[aria-current]{
+  background:var(--air-rose);color:var(--dark);border-color:#d6b7c8;
+ }
+ body.jp-modern .stage-head{padding:.94rem clamp(.85rem,2.6vw,1.85rem)}
+ body.jp-modern .stage-body{padding:clamp(.9rem,2.45vw,1.85rem)}
+ body.jp-modern .stage-actions{gap:.6rem;margin-block-start:1.15rem}
+ body.jp-modern .tray-filter{margin:.75rem .85rem .55rem;gap:.46rem}
+ body.jp-modern .docket #docketList{padding-inline:.7rem}
+ body.jp-modern .tray-folder{padding:.65rem .5rem;gap:.55rem;margin:.25rem 0}
+ body.jp-modern :is(.tray-folder.active,.queue-item[aria-current="true"]){background:var(--air-rose);border-color:#d8b8cb}
+ body.jp-modern :is(.tray-folder,.queue-item):hover{background:var(--air-mist)}
+ body.jp-modern .folder-glyph{background:#f3e5ed;color:var(--dark)}
+ body.jp-modern .docket :is(#addIntake,#jp-open-specialists){
+  display:block;inline-size:calc(100% - 1.7rem);margin:.45rem .85rem .55rem;
+  white-space:normal;
+ }
+ body.jp-modern .docket #continuityTray{margin:.45rem .85rem .55rem}
+ body.jp-modern .docket #continuityTray button{white-space:normal}
+ body.jp-modern .docket #jp-open-specialists{margin-bottom:.8rem}
+ body.jp-modern .rail-foot{padding:.62rem .85rem;gap:.35rem .7rem}
+ body.jp-modern :is(.inbox,.pocket,.station,.rules,.notes){padding:clamp(.9rem,2vw,1.45rem)}
+ body.jp-modern .reader-tools{gap:.48rem;padding:.7rem clamp(.65rem,1.7vw,1.2rem)}
+ body.jp-modern .read-station{min-width:0}
+ body.jp-modern :is(.paper-bed,.desk-mat,.mat){background-color:var(--air-mist)}
+ body.jp-modern .paper-bed{padding:clamp(.55rem,1.9vw,1.45rem)}
+ body.jp-modern :is(.bureau-paper,.jp-copy-sheet){padding:clamp(.85rem,2.6vw,1.9rem);border-radius:.73rem}
+ body.jp-modern :is(.bureau-paper,.jp-copy-sheet)>p{line-height:1.72;max-inline-size:68ch}
+ body.jp-modern :is(.bureau-paper,.jp-copy-sheet)>p+p{margin-block-start:.8rem}
+ body.jp-modern .dossier-line{padding-block:.58rem;border-bottom-style:solid;border-bottom-color:var(--line)}
+ body.jp-modern .dossier-line.is-marked{border-inline-start-color:#a34f75;background:#f9edf3}
+ body.jp-modern .scan-list li{padding-block:.45rem}
+ body.jp-modern .scan-list li:nth-child(even){background:var(--air-mist)}
+ body.jp-modern :is(.scan-list,.scan-list li+li,.paper-id,.dossier-fields){border-color:var(--line)}
+ body.jp-modern :is(.verify-paper,.signature-paper,.intake-slip,.routing-slip,.directory,.ledger-empty,.pin-card){
+  padding:clamp(.7rem,1.9vw,1.2rem);background:var(--air-mist);border-radius:.78rem;
+ }
+ body.jp-modern :is(.memo-paper label,.routing-slip>label,.verify-paper label){margin-top:.65rem}
+ body.jp-modern :is(.compare-row,.jp-ar-note,.jp-closeout-source,.jp-worked-row,.jp-ct-paper,.sp-paper,.sp-slip,.sp-claim){
+  border-color:var(--line);border-radius:.78rem;
+ }
+ body.jp-modern :is(.primary,.secondary,.tiny,.mark-line){border-radius:.65rem}
+ body.jp-modern :is(select,input[type="text"],input[type="search"],textarea){border-color:#cdb9c6;border-radius:.62rem}
+ body.jp-modern :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner,.jp-rdx-head){
+  background:linear-gradient(120deg,#fff 26%,#fbf5f8 71%,#f6e8f0);
+  border-color:var(--line);box-shadow:none;
+ }
+ body.jp-modern :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner){padding:clamp(1rem,3.1vw,2.65rem)}
+ body.jp-modern :is(.guide-chapter,.jp-wiki-article,.jp-account-body){
+  padding:clamp(1rem,2.8vw,2.1rem);background:var(--air-paper);
+ }
+ body.jp-modern :is(.guide-layout,.guide-chapters,.jp-wiki-grid,.jp-cab-layout,.jp-stn-grid,.jp-ach-list){gap:clamp(.8rem,1.8vw,1.5rem)}
+ body.jp-modern .guide-chapter :is(p,li,dd){line-height:1.66}
+ body.jp-modern :is(.guide-fold,.jp-cab-file,.jp-ach-card,.jp-stn-item,.jp-wiki-index,.jp-archive-service,.jp-rdx-sheet){
+  border-color:var(--line);box-shadow:none;background:var(--air-paper);
+ }
+ body.jp-modern :is(.guide-figure,.guide-tip,.jp-wiki-deck,.jp-worked-help,.sp-rule){background:var(--air-mist);border-color:var(--line)}
+ body.jp-modern .guide-fold{margin-block:.44rem}
+ body.jp-modern .guide-chapter .guide-fold{padding:.67rem .9rem}
+ body.jp-modern dialog:not(.print-modal){
+  background:var(--air-paper);border-color:var(--air-edge);border-radius:1.1rem;
+  box-shadow:0 20px 70px #3120282b;
+ }
+ body.jp-modern dialog::backdrop{background:#31242c60}
+ body.jp-modern :is(.dialog-head,.sp-head,.jp-number-head,.jp-read-head){border-color:var(--line)}
+ body.jp-modern :is(.sp-content,.jp-ct,.jp-worked,.jp-closeout-body){line-height:1.6}
+ body.jp-modern :is(.jp-worked-pair>div,.sp-compare-row>div>div){background:var(--air-mist)}
+ body.jp-modern .jp-footer{margin-block-start:clamp(2rem,5vw,4.5rem)}
+ body.jp-modern .jp-footer-card{background:var(--air-paper);border-color:var(--line);border-radius:1.15rem}
+ body.jp-modern .jp-footer-card::before{display:none}
+ body.jp-modern .jp-footer-main{padding:clamp(1.1rem,3vw,2rem);gap:clamp(.9rem,2.3vw,1.8rem)}
+ body.jp-modern .jp-footer-quick{border-color:var(--line)}
+ body.jp-modern .jp-footer-creator{background:var(--air-mist);border-color:var(--line)}
+ body.jp-modern :is(.jp-footer-base,.jp-footer-ai){background:var(--air-mist);border-color:var(--line)}
+ body.jp-modern :is(button,a,select,input,textarea,summary):focus-visible{outline-color:var(--air-focus)}
+ body.jp-modern:is(.contrast,.high-contrast){
+  --ink:#221019;--muted:#432b38;--line:#a38194;--air-edge:#98738a;
+  --air-focus:#641339;--air-rose:#f3d9e7;--dark:#5f1f42;
+ }
+ body.jp-modern:is(.contrast,.high-contrast) :is(select,input[type="text"],input[type="search"],textarea){border-color:var(--air-edge)}
+}
+@media screen and (min-width:1181px){
+ body.jp-modern .mast-in>nav>button:not(#navAccount),
+ body.jp-modern .mast-in>nav .jp-accessibility>button{
+  padding-inline:.48rem;font-size:.86rem;
+ }
+ body.jp-modern.prime .desk-grid{grid-template-columns:minmax(12rem,.78fr) minmax(0,2.65fr) minmax(12.4rem,.82fr)}
+}
+@media screen and (min-width:701px) and (max-width:1180px){
+ body.jp-modern.prime .desk-grid{grid-template-columns:minmax(10rem,.67fr) minmax(0,2.35fr)}
+}
+@media screen and (min-width:761px) and (max-width:1080px){
+ body.jp-modern .mast-in{padding-block:.5rem}
+ body.jp-modern .blush-still{opacity:.42}
+}
+@media screen and (max-width:760px){
+ body.jp-modern{--air-gutter:clamp(.65rem,3.4vw,1rem);--air-space:.92rem}
+ body.jp-modern .mast-in{gap:.52rem;padding-block:.62rem}
+ body.jp-modern .mast-in>nav{gap:.22rem}
+ body.jp-modern .mast-in>nav>button:not(#navAccount),
+ body.jp-modern .mast-in>nav .jp-accessibility>button,
+ body.jp-modern .mast-in nav #navAccount{min-height:2.75rem;padding-inline:.18rem}
+ body.jp-modern :is(.prime-banner,.welcome){min-height:0;margin-block:.8rem .65rem;border-radius:1.07rem}
+ body.jp-modern .prime-banner{padding:.95rem;gap:.62rem}
+ body.jp-modern .banner-pills{max-inline-size:none;align-self:auto}
+ body.jp-modern :is(.bannerCopy,.welcome-copy) h1{font-size:clamp(1.85rem,6.6vw,2.55rem)}
+ body.jp-modern .jp-clock-row{padding:.48rem .68rem}
+ body.jp-modern .step-nav button{min-block-size:2.75rem}
+ body.jp-modern :is(.case-head,.rail-head,.stage-head){padding-inline:.85rem}
+ body.jp-modern .stage-body{padding:.85rem}
+ body.jp-modern .docket #docketList{padding-inline:.6rem}
+}
+@media screen and (max-width:390px){
+ body.jp-modern .prime-banner{display:grid;grid-template-columns:minmax(0,1fr)}
+ body.jp-modern .banner-pills{justify-content:flex-start}
+ body.jp-modern.prime .jp-clock-actions{justify-content:flex-start}
+ body.jp-modern .reader-tools{padding-inline:.55rem}
+ body.jp-modern .dossier-line{padding-block:.5rem}
+}
