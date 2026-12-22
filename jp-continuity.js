@@ -4,10 +4,10 @@
  const esc=v=>String(v??'').replace(/[<>&"']/g,k=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[k]));
  const strip=(v,n)=>String(v??'').trim().slice(0,n);
  const safeN=n=>Number.isSafeInteger(n)&&n>0;
- const options=[['supports','Supports'],['conflicts','Conflicts with'],['unclear','Still unclear']];
+ const options=[['supports','Supports — agrees with the other source'],['conflicts','Conflicts with — contradicts the other source'],['unclear','Still unclear — not enough evidence to connect them']];
  const requestTypes=[['timeline','Dated history or timeline'],['collateral','Signed independent account'],['medical','Medical or medication review'],['learning','School or assessment record']];
  const requestLabel=id=>requestTypes.find(x=>x[0]===id)?.[1];
- const moves=[['maintain','Keep the original opinion'],['revise','Revise the original opinion'],['defer','Defer on the new evidence']];
+ const moves=[['maintain','Keep the original opinion — still supported'],['revise','Revise the original opinion — a different conclusion is now supported'],['defer','Defer — the added record leaves the evidence unresolved']];
  const moveLabel=v=>moves.find(x=>x[0]===v)?.[1];
  const state=g=>g.continuity??={boards:{},requests:{},followups:{}};
  const board=(g,n)=>g.continuity?.boards?.[n]??{pins:[],links:[],next:1};
@@ -216,7 +216,7 @@
    plain(f.title,f.parts.map(x=>'<p>'+esc(x)+'</p>').join(''))+'</div>'+
    (s.lodged?plain('Filed addendum · '+v.date,'<p><strong>'+esc(moveLabel(v.decision)+' · '+label(v.opinion))+'</strong></p>'+forms.map(([k,l])=>'<p><strong>'+l+':</strong> '+esc(v[k])+'</p>').join('')+
     '<details><summary>Read a worked check</summary><p><strong>'+esc(moveLabel(f.decision)+' · '+label(f.answer))+'</strong></p><p>Cite '+esc(f.id)+' and separate its new facts from the original observations. '+esc(f.parts.at(-1))+'</p></details>'):
-    '<p class="jp-ct-status" role="status"></p><form data-ct-form="addendum"><h3>Write a dated addendum</h3><label>Decision<select name="decision" data-ct-draft="decision" required><option value="">Choose a decision</option>'+moves.map(([k,l])=>'<option value="'+k+'" '+(v.decision===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Updated fictional opinion<select data-ct-draft="opinion" name="opinion" required><option value="">Choose an opinion</option>'+options+'</select></label>'+
+    '<p class="jp-ct-status" role="status"></p><form data-ct-form="addendum"><h3>Write a dated addendum</h3><p>First choose whether the new fictional evidence maintains, changes, or leaves the earlier opinion unresolved. Then choose the opinion that belongs on the new addendum. The signed original stays unchanged.</p><label>Decision<select name="decision" data-ct-draft="decision" required><option value="">Choose a decision</option>'+moves.map(([k,l])=>'<option value="'+k+'" '+(v.decision===k?'selected':'')+'>'+l+'</option>').join('')+'</select></label><label>Updated fictional opinion<select data-ct-draft="opinion" name="opinion" required><option value="">Choose an opinion</option>'+options+'</select></label>'+
     forms.map(([k,l,h])=>'<label>'+l+'<small>'+esc(h)+'</small><textarea name="'+k+'" data-ct-draft="'+k+'" rows="3" maxlength="1100">'+esc(v[k])+'</textarea></label>').join('')+
     '<label><input type="checkbox" data-ct-draft="attest" '+(v.attest?'checked':'')+'> I used only the fictional record and did not edit the original.</label><button class="primary" type="submit">File addendum</button></form>')+
    '<div class="jp-ct-actions">'+btn('inbox','Back to correspondence')+'</div></div>';

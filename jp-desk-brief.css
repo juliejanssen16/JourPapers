@@ -1,0 +1,53 @@
+/* In-world guidance in the established quiet editorial visual style. */
+@media screen{
+ .jp-brief{margin:clamp(.65rem,1.8vw,1.25rem) clamp(.75rem,2vw,1.55rem) 0;padding:.85rem 1rem;border:1px solid var(--line);border-inline-start:3px solid var(--dark);border-radius:11px;background:var(--air-mist,#faf6f8);color:var(--ink);font-size:.9rem;line-height:1.55}
+ .jp-brief-top{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+ .jp-brief-top>div{flex:1;min-width:0}
+ .jp-brief-top strong,.jp-brief-top small,.jp-brief-top .eyebrow{display:block;overflow-wrap:anywhere}
+ .jp-brief-top strong{font-size:1.05rem;font-weight:720;letter-spacing:-.02em}
+ .jp-brief-top small{color:var(--muted)}
+ .jp-brief-seal{flex:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:7px;background:var(--paper,#fff);color:var(--dark);font:750 .8rem/1 system-ui,sans-serif;letter-spacing:.08em}
+ .jp-brief-stage{font-size:.76rem;color:var(--muted);font-weight:650;white-space:nowrap;margin-inline-start:auto}
+ .jp-brief p{margin:.5rem 0 0}
+ .jp-brief-fold,.jp-choice-guide{margin:.65rem 0 0;border-top:1px solid var(--line);padding:.5rem 0 0}
+ .jp-brief-fold summary,.jp-choice-guide summary{color:var(--dark);font-weight:650;cursor:pointer;line-height:1.5}
+ .jp-choice-guide{font-size:.86rem}
+ .jp-choice-guide dl,.jp-decision-guide{margin:.65rem 0;display:grid;gap:.3rem}
+ .jp-choice-guide dt,.jp-decision-guide dt{font-weight:720;margin-top:.25rem}
+ .jp-choice-guide dd,.jp-decision-guide dd{margin:0 0 .45rem;color:var(--muted);line-height:1.55}
+ .jp-choice-help,.jp-memo-hint{margin:.25rem 0 .65rem;color:var(--muted);font-size:.85rem;line-height:1.5}
+ .jp-source-link{display:block;text-align:start;padding:.45rem 0;min-height:36px;font-size:.81rem;white-space:normal;overflow-wrap:anywhere}
+ .jp-brief-return{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;padding:.65rem 1rem;margin:.75rem 1rem 0;border:1px solid var(--line);border-radius:9px;background:var(--air-mist,#faf6f8)}
+ .jp-brief-return p{font-size:.86rem;flex:1;min-width:9rem;margin:0}
+ .jp-scan-manifest{display:grid;gap:.55rem;margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:10px;background:var(--air-mist,#faf6f8)}
+ .jp-scan-manifest h4{margin:0;font:720 1.1rem/1.3 system-ui,sans-serif}
+ .jp-scan-manifest>p{margin:0;font-size:.85rem;color:var(--muted)}
+ .jp-scan-manifest ul{list-style:none;padding:0;margin:0;display:grid;gap:.4rem}
+ .jp-scan-manifest li{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;border-top:1px solid var(--line);padding:.5rem 0 0}
+ .jp-scan-manifest li>span{display:flex;flex-direction:column;flex:1;min-width:0}
+ .jp-scan-manifest li small{color:var(--muted);font-size:.8rem}
+ .jp-scan-manifest li button{white-space:normal;text-align:start}
+ .jp-scan-manifest .jp-ready{color:#315d46}
+ .contrast .jp-scan-manifest .jp-ready{color:var(--ink)}
+ .jp-specialist-help{color:var(--muted);font-size:.85rem;line-height:1.5;overflow-wrap:anywhere}
+ .focus-bureau .jp-brief-seal{display:none}
+ @media(max-width:700px){.jp-brief{padding:.75rem;margin:.7rem .75rem 0}.jp-source-link,.jp-choice-guide summary,.jp-brief-fold summary{min-height:44px;align-content:center}.jp-brief-top small{font-size:.75rem}.jp-brief-stage{margin-inline-start:0}.jp-scan-manifest li button{min-height:44px}}
+}
+@media print{.jp-brief,.jp-brief-return,.jp-source-link,.jp-choice-guide,.jp-scan-manifest{display:none!important}}
+@media screen{
+ .jp-scan-manifest .jp-choice-guide ul{list-style:disc;display:block;padding-inline-start:1.15rem;margin:.5rem 0}
+ .jp-scan-manifest .jp-choice-guide li{display:list-item;padding:.2rem 0;border:0;line-height:1.5}
+ .routing-slip .jp-choice-help{display:block;font-weight:450;margin:0;font-size:.81rem}
+}
+@media screen{
+ .jp-reception-ledger{margin:.65rem .85rem .1rem;padding:.65rem .7rem;border:1px solid var(--line);border-radius:9px;background:var(--air-mist,#faf6f8);font-size:.82rem;overflow-wrap:anywhere}
+ .jp-reception-ledger summary{cursor:pointer;color:var(--dark);font-weight:680;min-height:28px;align-content:center}
+ .jp-reception-ledger summary span{color:var(--muted);font-weight:520}
+ .jp-reception-ledger p{margin:.35rem 0}
+ .jp-reception-ledger dl{margin:.5rem 0;display:grid;gap:.45rem}
+ .jp-reception-ledger dl>div{display:flex;justify-content:space-between;align-items:flex-start;gap:.3rem}
+ .jp-reception-ledger dd{margin:0;color:var(--dark);font-weight:700;font-variant-numeric:tabular-nums}
+ .jp-reception-actions{display:grid;gap:.25rem;border-top:1px solid var(--line);padding-top:.35rem}
+ .jp-reception-actions :is(button,.text-btn){font-size:.8rem;text-align:start;white-space:normal;min-height:34px}
+ @media(max-width:700px){.jp-reception-ledger summary,.jp-reception-actions button{min-height:44px}}
+}

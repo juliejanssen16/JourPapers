@@ -228,7 +228,16 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const btn=(act,text,cls='secondary',extra='')=>'<button type="button" class="'+cls+'" data-sp="'+act+'" '+extra+'>'+esc(text)+'</button>';
  const bullet=xs=>'<ul>'+xs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
- const select=(f,v)=>'<label class="sp-field" for="sp-'+f.key+'"><strong>'+esc(f.label)+'</strong><select id="sp-'+f.key+'" data-sp-value="'+f.key+'"><option value="">Choose…</option>'+f.options.map(([id,label])=>'<option value="'+esc(id===''?'~none':id)+'"'+((id===''?'~none':id)===v?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
+ function fieldHelp(f){
+  if(f.key.startsWith('decision'))return 'Accept = the source supports this statement. Needs a source = the packet is silent or insufficient. Return for correction = an existing record contradicts it.';
+  if(f.key.startsWith('citation'))return 'Select the sheet that supports or contradicts the statement. Choose No source establishes this only when no sheet provides the needed evidence.';
+  if(f.key.startsWith('slot'))return 'Choose a room and clinician slot that meets this client’s printed request. A slot can only be used once.';
+  if(f.key==='newSlot')return 'Use the released appointment shown on the incoming change slip, not an earlier draft.';
+  if(f.key==='originalStatus')return 'Record what happened to the original appointment, independently of the replacement offer.';
+  if(f.key==='pending')return 'Record who has not yet acknowledged the new arrangement.';
+  return f.hint??'Use the dated source packet above to decide.';
+ }
+ const select=(f,v)=>'<label class="sp-field" for="sp-'+f.key+'"><strong>'+esc(f.label)+'</strong><small class="jp-specialist-help" id="sp-help-'+f.key+'">'+esc(fieldHelp(f))+'</small><select id="sp-'+f.key+'" data-sp-value="'+f.key+'" aria-describedby="sp-help-'+f.key+'"><option value="">Choose…</option>'+f.options.map(([id,label])=>'<option value="'+esc(id===''?'~none':id)+'"'+((id===''?'~none':id)===v?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
  const note=(f,v)=>'<label class="sp-field sp-note" for="sp-'+f.key+'"><strong>'+esc(f.label)+'</strong><span>'+esc(f.hint)+'</span><textarea rows="3" maxlength="1600" id="sp-'+f.key+'" data-sp-note="'+f.key+'">'+esc(v)+'</textarea></label>';
  const papers=c=>'<section class="sp-source-list" aria-label="Source packet">'+c.docs.map(p=>'<article class="sp-paper"><p class="sp-kicker">'+esc(p.id)+'</p><h4>'+esc(p.title)+'</h4><p>'+esc(p.body)+'</p></article>').join('')+'</section>';
  function scheduleUI(c,d){
