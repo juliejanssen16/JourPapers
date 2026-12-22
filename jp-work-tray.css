@@ -1,0 +1,51 @@
+/* A bounded, independently scrollable tray alongside the existing dossier.
+   Keep the specialist entry in view even with an endless folder queue. */
+.jp-tray-shortcuts{display:none}
+@media screen{
+  body.jp-modern.prime #jp-work-tray{min-inline-size:0;scroll-margin-block-start:4.25rem}
+  body.jp-modern.prime .jp-tray-heading{flex:none}
+  body.jp-modern.prime .jp-tray-scroll{min-block-size:0;min-inline-size:0}
+  body.jp-modern.prime .jp-tray-scroll:focus-visible{outline:2px solid var(--dark);outline-offset:-3px;border-radius:8px}
+  body.jp-modern.prime .jp-tray-scroll .rail-foot{border-block-end:1px solid var(--line);margin-block-end:.5rem}
+  body.jp-modern.prime .docket #jp-open-specialists{margin-block:.35rem .7rem;min-block-size:2.75rem}
+  @media(min-width:701px){
+    body.jp-modern.prime #jp-work-tray{
+      display:flex;flex-direction:column;position:sticky;inset-block-start:.62rem;
+      align-self:start;max-block-size:calc(100vh - 1.24rem);max-block-size:calc(100dvh - 1.24rem);
+    }
+    body.jp-modern.prime .jp-tray-heading{border-block-end:1px solid var(--line)}
+    body.jp-modern.prime .jp-tray-scroll{
+      overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+      scrollbar-width:thin;scrollbar-color:#c49bb2 transparent;scrollbar-gutter:stable;
+      padding-block:.2rem .55rem;
+    }
+    body.jp-modern.prime #jp-work-tray #docketList{max-block-size:none;overflow:visible}
+  }
+  @media(max-width:700px){
+    body.jp-modern.prime .jp-tray-shortcuts{
+      position:sticky;inset-block-start:0;z-index:8;display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;
+      background:var(--b,#fcfafb);border:1px solid var(--line);border-radius:0 0 .8rem .8rem;
+      padding:.35rem;margin-block-end:.6rem;
+    }
+    body.jp-modern.prime .jp-tray-shortcuts button{
+      min-block-size:2.75rem;padding:.38rem .3rem;white-space:normal;
+      font-size:.86rem;
+    }
+    body.jp-modern.prime #jp-work-tray #jp-open-specialists{display:none}
+    body.jp-modern.prime #deskGrid :is(#workbench,#ledgerPanel,#stageTitle,.dossier-line){scroll-margin-block-start:4.25rem}
+    body.jp-modern.prime .jp-tray-scroll{padding-block-end:.55rem}
+  }
+}
+/* At the very end of tall reports the sidebar reaches its grid boundary.
+   Keep the same two shortcuts available until the reader leaves My desk. */
+@media screen and (min-width:701px){
+  body.jp-modern.prime .jp-tray-shortcuts.jp-tray-fallback{
+    position:fixed;inset-block-start:.62rem;inset-inline-start:var(--jp-tray-left);
+    inline-size:var(--jp-tray-width);z-index:8;display:grid;gap:.35rem;
+    background:var(--b,#fcfafb);border:1px solid var(--line);border-radius:.8rem;padding:.45rem;
+  }
+  body.jp-modern.prime .jp-tray-shortcuts.jp-tray-fallback button{
+    min-block-size:2.75rem;padding:.4rem .25rem;white-space:normal;font-size:.85rem;
+  }
+}

@@ -359,6 +359,7 @@
    const h=content.querySelector('h3');h.tabIndex=-1;h.focus({preventScroll:true});dialog.scrollTop=0;
   }
   opening.addEventListener('click',()=>show());
+  doc.querySelectorAll('[data-jp-specialist-open]').forEach(b=>b.addEventListener('click',()=>show()));
   doc.querySelectorAll('[data-sp-start]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.spStart)));
   dialog.addEventListener('close',()=>{signature=false;section='';content.replaceChildren();canvas=null;ctx=null;});
   // A guest or cloud import must not retain an on-screen draft from another desk.

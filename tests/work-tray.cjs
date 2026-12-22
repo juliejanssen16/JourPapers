@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('node:path');
+const dir=fs.existsSync(path.resolve(__dirname,'../dist/index.html'))?'../dist':'..';
+const read=f=>fs.readFileSync(path.resolve(__dirname,dir,f),'utf8');
+const html=read('index.html'), css=read('jp-work-tray.css'), js=read('jp-work-tray.js');
+const tray=html.split('<aside id="jp-work-tray"')[1].split('</aside>')[0];
+assert.ok(tray.indexOf('jp-open-specialists')<tray.indexOf('jp-tray-scroll'));
+for(const id of ['docketList','trayFilter','addIntake','continuityTray','trayLogbook','handbook','jp-reception-ledger'])assert.equal((tray.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+assert.match(css,/max-block-size:calc\(100dvh/);
+assert.match(css,/overflow-y:auto/);
+assert.match(css,/\.jp-tray-shortcuts\.jp-tray-fallback/);
+assert.match(js,/button\.top<8/);
+assert.match(read('jp-specialist-desks.js'),/\[data-jp-specialist-open\]/);
+console.log('Independent tray, fixed specialist entry, responsive shortcuts and original controls retained.');
