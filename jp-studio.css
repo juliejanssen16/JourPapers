@@ -1,0 +1,161 @@
+/* Shared visual language with Julie Janssen's portfolio and JourHelp.
+   Presentation only: keep the current single-desk layout, custom stationery,
+   reading tints, motion settings, account, and game state untouched. */
+@media screen {
+ body.jp-modern:not(.contrast):not(.high-contrast) {
+  --ink:#30232c;--muted:#665761;--dark:#a03569;--pink:#b54279;
+  --line:#e8dee3;--b:#fcfafb;--rose:#f5e8ef;--light:#faf6f8;
+  --air-paper:#fff;--air-mist:#faf6f8;--air-rose:#f5e8ef;--air-edge:#ddcbd5;
+  --air-focus:#bc6e99;--jp-modern-wash:#f5e8ef;--jp-modern-rose:#f2e1eb;
+  --jp-modern-border:#e1d5dc;--jp-modern-shadow:0 4px 16px #3e1d2f0a;
+  color:var(--ink);background:var(--b);
+ }
+ body.jp-modern .mast {
+  background:var(--b);border-bottom-color:var(--line);box-shadow:none;
+ }
+ body.jp-modern .mast-in>nav>button:not(#navAccount),
+ body.jp-modern .mast-in>nav .jp-accessibility>button {
+  border-radius:9px;min-height:44px;
+ }
+ body.jp-modern:not(.contrast):not(.high-contrast) .mast-in>nav>button:not(#navAccount):is(:hover,[aria-current]),
+ body.jp-modern:not(.contrast):not(.high-contrast) .mast-in>nav .jp-accessibility>button:is(:hover,[aria-expanded=true]) {
+  color:var(--dark);background:var(--air-rose);border-color:#e8d5df;
+ }
+ body.jp-modern .mast-in nav #navAccount {border-radius:9px;min-height:44px}
+ body.jp-modern:not(.contrast):not(.high-contrast) .mast-in nav #navAccount {background:var(--dark);border-color:var(--dark)}
+ body.jp-modern:not(.contrast):not(.high-contrast) .mast-in nav #navAccount:hover {background:#862850;border-color:#862850}
+ /* The header and intro match the portfolio while the desk stays a game. */
+ body.jp-modern:not(.contrast):not(.high-contrast) :is(.prime-banner,.welcome) {
+  background:var(--b);border:0;border-bottom:1px solid var(--line);border-radius:0;
+ }
+ body.jp-modern :is(.bannerCopy,.welcome-copy) h1 {
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:760;
+  letter-spacing:-.052em;line-height:1.07;font-size:clamp(2rem,4.2vw,3.55rem);
+ }
+ body.jp-modern :is(.bannerCopy,.welcome-copy) .eyebrow {
+  font-size:.73rem;letter-spacing:.13em;font-weight:750;
+ }
+ body.jp-modern :is(.bannerCopy,.welcome-copy) p {font-size:1rem}
+ body.jp-modern:not(.contrast):not(.high-contrast) :is(.rail-head,.stage-head,.work-head,.reader-tools){background:#fff;border-bottom-color:var(--line)}
+ body.jp-modern .panel,body.jp-modern .stage {border-radius:14px;box-shadow:none}
+ body.jp-modern .jp-clock-row {border-radius:10px;box-shadow:none}
+ body.jp-modern :is(.case-head h2,.desk-heading h2,.rail-head h2,.stage-head h3,.work-head h3) {
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.035em;font-weight:720;
+ }
+ body.jp-modern :is(.rail-head h2,.stage-head h3,.work-head h3) {line-height:1.2}
+ body.jp-modern :is(.primary,.secondary,.tiny,.mark-line,.step-nav button,.tabs button){border-radius:9px}
+ body.jp-modern:not(.contrast):not(.high-contrast) .primary {background:var(--dark);border-color:var(--dark);color:white}
+ body.jp-modern:not(.contrast):not(.high-contrast) .primary:hover:not(:disabled){background:#862850;border-color:#862850}
+ body.jp-modern:not(.contrast):not(.high-contrast) :is(.secondary,.tiny,.mark-line):hover:not(:disabled){background:var(--air-rose);border-color:#c99eb6}
+ body.jp-modern:not(.contrast):not(.high-contrast) :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner,.jp-rdx-head){
+  background:var(--air-mist);border-color:var(--line);box-shadow:none;
+ }
+ body.jp-modern :is(.guide-cover,.jp-wiki-cover,.jp-ach-cover,.jp-stn-banner) h2{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.04em;font-weight:730;
+ }
+ body.jp-modern:not(.contrast):not(.high-contrast) :is(.guide-index,.guide-chapter,.jp-wiki-article,.jp-ach-card,.jp-stn-item,.jp-cab-file,.jp-archive-service,.jp-rdx-sheet){
+  border-color:var(--line);box-shadow:none;
+ }
+ body.jp-modern:not(.contrast):not(.high-contrast) dialog:not(.print-modal){border-color:var(--air-edge);box-shadow:0 18px 48px #35253222}
+ /* Shared full-width plum footer, while all original notices and links remain. */
+ body.jp-modern .jp-footer {
+  --jp-footer-bg:#352532;--jp-footer-text:#f3e7ef;--jp-footer-muted:#e2d4df;
+  --jp-footer-line:#796471;--jp-footer-field:#463540;--jp-footer-action:#f5e2ed;
+  --jp-footer-action-ink:#412735;
+  max-inline-size:none; width:100%;margin-inline:0;margin-block-start:clamp(2.6rem,6vw,5rem);
+  background:var(--jp-footer-bg);color:var(--jp-footer-text);
+  padding:clamp(1.7rem,4vw,3.7rem) clamp(1rem,4vw,3.6rem) 2rem;
+ }
+ body.jp-modern .jp-footer-card {
+  background:transparent;border:0;border-radius:0;box-shadow:none;max-inline-size:1480px;
+  margin:0 auto;overflow:visible;
+ }
+ body.jp-modern .jp-footer-card::before{display:none}
+ .jp-footer-contact{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:clamp(1.5rem,5vw,4rem);padding:0 0 clamp(1.8rem,4vw,3rem);
+  border-bottom:1px solid var(--jp-footer-line);margin:0 0 1.7rem;
+  color:var(--jp-footer-text);
+ }
+ .jp-footer-contact h2,.jp-footer-contact h3{
+  color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:700;letter-spacing:-.03em;line-height:1.25;margin:.35rem 0 .7rem;
+ }
+ .jp-footer-contact h2{font-size:clamp(1.55rem,2.7vw,2.25rem)}
+ .jp-footer-contact h3{font-size:1.2rem}
+ .jp-footer-contact p{color:var(--jp-footer-muted);font-size:.95rem;line-height:1.7;margin:.4rem 0 .8rem;max-width:52ch}
+ .jp-footer-contact .jp-footer-kicker{font-size:.73rem;color:#f4d8e6;font-weight:750;letter-spacing:.12em}
+ .jp-contact-email{display:inline-block;color:#fff;text-decoration:underline;text-underline-offset:.2em;font-size:1rem;font-weight:650;overflow-wrap:anywhere}
+ .jp-footer-contact .jp-contact-privacy{font-size:.84rem;margin-top:1.15rem;max-width:52ch}
+ .jp-contact-form{min-width:0;display:grid;gap:.7rem;align-content:start}
+ .jp-contact-form h3,.jp-contact-form>p{margin:0}
+ .jp-contact-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+ .jp-contact-form label{display:grid;gap:.35rem;min-width:0;color:var(--jp-footer-text);font-size:.85rem;font-weight:650}
+ body.jp-modern .jp-footer .jp-contact-form input,body.jp-modern .jp-footer .jp-contact-form textarea {
+  width:100%;min-width:0;max-width:100%;min-height:44px;background:var(--jp-footer-field);
+  border:1px solid var(--jp-footer-line);border-radius:9px;box-shadow:none;color:white;
+  padding:.65rem .82rem;font:inherit;font-size:.95rem;line-height:1.5;
+ }
+ .jp-contact-form textarea{resize:vertical;min-height:110px}
+ .jp-contact-form input::placeholder,.jp-contact-form textarea::placeholder{color:#ddcbd7}
+ .jp-contact-submit{
+  justify-self:start;display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:.58rem 1.15rem;border:1px solid var(--jp-footer-action);background:var(--jp-footer-action);
+  border-radius:9px;color:var(--jp-footer-action-ink);font:700 .93rem system-ui,sans-serif;cursor:pointer;
+ }
+ .jp-contact-submit:hover{background:#fff;border-color:#fff;color:#352532;box-shadow:none}
+ .jp-contact-form>small{font-size:.79rem;line-height:1.55;color:var(--jp-footer-muted);max-width:65ch}
+ body.jp-modern .jp-footer-main{padding:0 0 1.55rem;gap:clamp(1rem,3vw,2rem);align-items:start}
+ .jp-footer .jp-footer-kicker{color:#f4d8e6}
+ .jp-footer .jp-footer-kicker>span{background:#55404f;color:#f4d8e6}
+ .jp-footer .jp-footer-wordmark,.jp-footer .jp-footer-brand>p,.jp-footer .jp-footer-support small{color:var(--jp-footer-muted)}
+ .jp-footer .jp-footer-logo{background:#fff6f9;box-shadow:none;border-color:#e2d4df}
+ body.jp-modern .jp-footer-quick{border-color:var(--jp-footer-line)}
+ .jp-footer .jp-footer-quick nav>a,.jp-footer .jp-footer-quick nav>button,.jp-footer .jp-footer-top{
+  color:var(--jp-footer-muted);text-decoration-color:#c8a9bc;min-height:35px;
+ }
+ .jp-footer .jp-footer-quick nav>a:hover,.jp-footer .jp-footer-quick nav>button:hover,.jp-footer .jp-footer-top:hover{color:white;background:transparent}
+ .jp-footer .jp-footer-donate{
+  color:var(--jp-footer-action-ink);background:var(--jp-footer-action);border-color:var(--jp-footer-action);border-radius:9px;
+ }
+ .jp-footer .jp-footer-donate:hover{background:#fff;color:#352532}
+ .jp-footer .jp-footer-stationery{opacity:.83;align-self:center}
+ body.jp-modern .jp-footer-creator{
+  background:#463540;color:var(--jp-footer-text);border-color:var(--jp-footer-line);
+  border-radius:14px;margin:0 0 1rem;padding:1rem;
+ }
+ .jp-footer .jp-footer-creator-badge{background:#f5e2ed;color:#412735}
+ .jp-footer .jp-footer-creator-copy h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:white}
+ .jp-footer .jp-footer-creator-copy>p:last-child{color:var(--jp-footer-muted)}
+ .jp-footer .jp-footer-creator-links a{
+  color:var(--jp-footer-text);background:transparent;border-color:var(--jp-footer-line);border-radius:9px;
+ }
+ .jp-footer .jp-footer-creator-links a:hover{color:white;background:#5d4558}
+ .jp-footer .jp-footer-creator-links .jp-footer-discord{background:#f5e2ed;color:#412735;border-color:#f5e2ed}
+ .jp-footer .jp-footer-creator-links .jp-footer-discord:hover{background:#fff;color:#352532}
+ body.jp-modern .jp-footer-ai{background:transparent;border-color:var(--jp-footer-line);color:var(--jp-footer-muted);margin:0 0 1.2rem}
+ .jp-footer .jp-footer-ai strong{color:white}
+ body.jp-modern .jp-footer-base{
+  background:transparent;border-color:var(--jp-footer-line);padding:1rem 0 0;
+ }
+ .jp-footer .jp-footer-signoff,.jp-footer .jp-footer-save{color:var(--jp-footer-muted)}
+ .jp-footer .jp-footer-signoff>span{color:#f4d8e6}
+ body.jp-modern .jp-footer :is(a,button,input,textarea):focus-visible{outline:2px solid #fff;outline-offset:3px}
+ body.jp-modern:is(.contrast,.high-contrast) .jp-footer{
+  --jp-footer-bg:#221019;--jp-footer-text:#fff;--jp-footer-muted:#fff;
+  --jp-footer-line:#c8adbd;--jp-footer-field:#30212c;--jp-footer-action:#fff;--jp-footer-action-ink:#221019;
+ }
+ body.jp-modern:is(.contrast,.high-contrast) .jp-footer-creator{background:#30212c}
+ @media(max-width:760px){
+  body.jp-modern :is(.bannerCopy,.welcome-copy) h1{font-size:clamp(1.85rem,6vw,2.55rem)}
+  body.jp-modern .jp-footer{padding:1.8rem clamp(.8rem,4vw,1.2rem) 1.3rem}
+  .jp-footer-contact{grid-template-columns:minmax(0,1fr);gap:1.4rem}
+  body.jp-modern .jp-footer-main{padding:0 0 1.2rem}
+ }
+ @media(max-width:480px){
+  .jp-contact-row{grid-template-columns:minmax(0,1fr);gap:.65rem}
+  .jp-contact-submit{width:100%}
+  .jp-footer .jp-footer-quick nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jp-footer .jp-footer-creator-links a{overflow-wrap:anywhere}
+ }
+}
+@media print{.jp-footer-contact{display:none!important}}
