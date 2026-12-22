@@ -54,5 +54,19 @@
     }
     return {initials,photo:''};
   }
-  return {configured,guestToCloud,mergeClock,validGame,bundle,readySnapshot,profileBadge};
+  // A game-only career override derived from the Auth server's verified email.
+  // Never use this for database, Site, account or other privileged operations.
+  // Do not publish the owner's actual email or read editable profile metadata.
+  const levelOwnerDigest='5f2d1cc21fbb1bad54e4ee2ceb8cc7fd614f36161a2ac718dc1a5412d3f0c3b6';
+  async function levelAdmin(verifiedUser,cryptoApi=globalThis.crypto){
+    if(verifiedUser?.app_metadata?.provider!=='google'||!verifiedUser?.id||
+       typeof verifiedUser.email_confirmed_at!=='string'||!Number.isFinite(Date.parse(verifiedUser.email_confirmed_at))||
+       typeof verifiedUser.email!=='string'||!cryptoApi?.subtle)return false;
+    try{
+      const normalized=verifiedUser.email.trim().toLowerCase();
+      const digest=await cryptoApi.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
+      return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')===levelOwnerDigest;
+    }catch{return false;}
+  }
+  return {configured,guestToCloud,mergeClock,validGame,bundle,readySnapshot,profileBadge,levelAdmin};
 });

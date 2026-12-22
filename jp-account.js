@@ -6,6 +6,18 @@
   const $=s=>document.querySelector(s);
   let client, sdk, user=null, row=null, mode=false, version=0, game=null, clock=[], dirty=false, busy=false;
   let ready=false, conflict=false, generation=0, saving=null, queued=null, checkpointTimer=null, readGuest=null, notice='';
+  let levelOverride=false, identityEpoch=0;
+  const isLevelAdmin=()=>!!user&&levelOverride;
+  function setLevelOverride(v){
+    const value=v===true;
+    if(levelOverride===value)return;
+    levelOverride=value;
+    window.dispatchEvent(new CustomEvent('jp-level-access',{detail:{active:isLevelAdmin()}}));
+  }
+  function clearIdentity(){
+    identityEpoch++;
+    user=null;setLevelOverride(false);
+  }
 
   function bridge(read){readGuest=read}
   function emit(){
@@ -29,8 +41,10 @@
     if(!button||!avatar)return;
     const badge=core.profileBadge(user);
     button.dataset.accountState=mode?'cloud':user?'signed-in':'guest';
-    button.setAttribute('aria-label',mode?'Account, cloud save active':user?'Account, signed in':'Account');
-    $('#navAccount .jp-account-badge-status').hidden=!mode;
+    button.setAttribute('aria-label',(mode?'Account, cloud save active':user?'Account, signed in':'Account')+(isLevelAdmin()?', level administrator':''));
+    const flag=$('#navAccount .jp-account-badge-status');
+    flag.hidden=!mode&&!isLevelAdmin();
+    flag.textContent=isLevelAdmin()?'Admin':'Cloud on';
     const initials=$('#navAccount .jp-account-initials');
     initials.textContent=badge.initials;
     initials.hidden=!badge.initials;
@@ -59,7 +73,7 @@
       !ready?'<button class="secondary" data-account-action="check">Check for a cloud save</button>':
       row?'<button class="primary" data-account-action="resume">Resume cloud save</button><button class="secondary" data-account-action="guest">Stay at guest desk</button><button class="text-btn" data-account-action="signout">Sign out</button>':
       '<button class="primary" data-account-action="start">Start a fresh cloud save</button><button class="secondary" data-account-action="import">Import my guest progress…</button><button class="text-btn" data-account-action="signout">Sign out</button>';
-    root.innerHTML='<section class="panel jp-account-panel"><div class="rail-head"><div class="eyebrow">OPTIONAL DESK ACCOUNT</div><h2>Cloud saves</h2></div><div class="jp-account-body"><span class="pill">'+(mode?'Cloud desk active':user?'Signed in with Google':'Guest desk active')+'</span><p>Keep playing as a guest or use Google to save your desk privately across devices. Signing in doesn’t upload a guest save.</p><p class="quiet">If you start or import a cloud save, JourPapers stores your cases, notes, settings, and playtime in your account. Drawn signatures and clerk names stay out of cloud saves. Use fictional details in case notes.</p>'+(mode?'<p class="quiet">'+(conflict?'Cloud autosave is paused until you resolve the save conflict.':'Cloud autosave is on. Changes save as you play, with a backup check about once a minute while the game is open.')+'</p>':'')+'<div class="stage-actions jp-account-actions">'+actions+'</div><p id="jp-account-status" role="status" class="quiet"></p><p class="quiet">Signing in uses a session saved in this tab, separate from the Browser saving option. The Original desk stays guest-only.</p></div></section>';
+    root.innerHTML='<section class="panel jp-account-panel"><div class="rail-head"><div class="eyebrow">OPTIONAL DESK ACCOUNT</div><h2>Cloud saves</h2></div><div class="jp-account-body"><span class="pill">'+(mode?'Cloud desk active':user?'Signed in with Google':'Guest desk active')+'</span>'+(isLevelAdmin()?'<p class="jp-account-level-note"><strong>Admin · all '+(window.JPLevels?.max??20)+' career levels unlocked</strong><br>Only level access is overridden. Your earned XP and achievements are not changed.<br><button type="button" class="text-btn" id="accountOpenLevels">Open career levels</button></p>':'')+'<p>Keep playing as a guest or use Google to save your desk privately across devices. Signing in doesn’t upload a guest save.</p><p class="quiet">If you start or import a cloud save, JourPapers stores your cases, notes, settings, and playtime in your account. Drawn signatures and clerk names stay out of cloud saves. Use fictional details in case notes.</p>'+(mode?'<p class="quiet">'+(conflict?'Cloud autosave is paused until you resolve the save conflict.':'Cloud autosave is on. Changes save as you play, with a backup check about once a minute while the game is open.')+'</p>':'')+'<div class="stage-actions jp-account-actions">'+actions+'</div><p id="jp-account-status" role="status" class="quiet"></p><p class="quiet">Signing in uses a session saved in this tab, separate from the Browser saving option. The Original desk stays guest-only.</p></div></section>';
     status(notice);
     syncButtons();
   }
@@ -82,8 +96,9 @@
     client=lib.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:'pkce',storage:sessionStorage,storageKey:tokenKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     client.auth.onAuthStateChange((event)=>{
       if(event==='SIGNED_OUT')queueMicrotask(()=>{
+        clearIdentity();
         if(mode)leaveLocal();
-        user=null;ready=false;row=null;status('Signed out. Your guest save is separate.');startButton();
+        ready=false;row=null;status('Signed out. Your guest save is separate.');startButton();
       });
     });
     return client;
@@ -95,10 +110,18 @@
     if(error)throw error;
   }
   async function readCloud(){
+    const epoch=++identityEpoch;
     const x=await getClient(), u=await x.auth.getUser();
-    if(u.error||!u.data.user){ready=false;user=null;status('Sign in with Google to check your cloud save.');return null;}
-    user=u.data.user;header();
+    if(epoch!==identityEpoch)return null;
+    if(u.error||!u.data.user){ready=false;clearIdentity();header();status('Sign in with Google to check your cloud save.');return null;}
+    const verified=u.data.user;
+    if(user?.id!==verified.id||user?.email!==verified.email||user?.email_confirmed_at!==verified.email_confirmed_at)setLevelOverride(false);
+    user=verified;
+    const admin=await core.levelAdmin(verified);
+    if(epoch!==identityEpoch||user!==verified)return null;
+    setLevelOverride(admin);header();
     const {data,error}=await x.from(table).select('version,payload').eq('user_id',user.id).maybeSingle();
+    if(epoch!==identityEpoch||user!==verified)return null;
     if(error)throw error;
     if(data&&!core.bundle(data.payload))throw new Error('Unknown save format');
     row=data;ready=true;return row;
@@ -183,7 +206,7 @@
         const x=await getClient(),result=await x.auth.signOut({scope:'local'});
         if(result.error)throw result.error;
         if(mode)leaveLocal();
-        user=null;row=null;ready=false;status('Signed out. Your guest save is separate.');
+        clearIdentity();row=null;ready=false;status('Signed out. Your guest save is separate.');
       }
       if(key==='load'&&window.confirm('Replace this tab’s unsynced session with the last cloud save? Download a backup first if you need to keep these changes.')){
         const next=await readCloud();
@@ -200,7 +223,7 @@
   window.addEventListener('online',()=>{if(canPlay()&&dirty)schedule();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void cloudCheckpoint();});
   window.addEventListener('beforeunload',e=>{if(mode&&(dirty||saving)){e.preventDefault();e.returnValue='';}});
-  window.JPAccount={isCloudMode:()=>mode,bridge,render,changeGame,changeTime,mayEdit:()=>!conflict};
+  window.JPAccount={isCloudMode:()=>mode,isLevelAdmin,bridge,render,changeGame,changeTime,mayEdit:()=>!conflict};
   async function boot(){
     if(!on)return;
     let pending=false;try{pending=!!sessionStorage.getItem(tokenKey)||!!sessionStorage.getItem(tokenKey+'-code-verifier')||new URLSearchParams(location.search).has('code');}catch{}

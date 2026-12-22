@@ -27,9 +27,9 @@
   for(const n of game.queue??[])assign(game,n,current(game)==='diagnostic'?'surprise':current(game));
   return game;
  }
- function queue(game,{confirmDiagnostic=false,collection='mixed'}={}){
+ function queue(game,{confirmDiagnostic=false,collection='mixed',profile:requested}={}){
   const n=game.next++;
-  const profile=current(game);
+  const profile=allowed.has(requested)?requested:current(game);
   assign(game,n,profile==='diagnostic'&&confirmDiagnostic!==true?'surprise':profile);
   if(profile==='diagnostic'&&confirmDiagnostic===true)game.caseProfiles[n]='diagnostic-study-'+(diagnosticProfiles.has(collection)?collection:'mixed');
   game.queue.push(n);

@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), G=window.JPrime, B=window.BureauRef, key='jourpapers-bureau-v2', escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const Brief=window.JPDeskBrief;let sourceReturn=null;
+const Brief=window.JPDeskBrief,Levels=window.JPLevels;let sourceReturn=null,levelFilter='all',diagnosticLevelRequest=null;
+const levelAdmin=()=>window.JPAccount?.isLevelAdmin?.()===true;
 const Worked=window.JPWorkedReview,Continuity=window.JPContinuity;let workedContext=null,ctContext=null;
 const DX=window.JPDiagnostic,Awards=window.JPAchievements,awardNotices=Awards.notices(document);
 let awardFilter='all';
@@ -45,20 +46,21 @@ function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
  S.apply(game,document.body);
  $('#deskGrid').hidden=view!=='desk';
- for(const key of ['guide','archive','redaction','cabinet','stationery','achievements','wiki','account'])$('#'+key+'View').hidden=view!==key;
- for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAchievements','achievements'],['navPsychWiki','wiki'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
+ for(const key of ['guide','archive','redaction','cabinet','stationery','levels','achievements','wiki','account'])$('#'+key+'View').hidden=view!==key;
+ for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navLevels','levels'],['navAchievements','achievements'],['navPsychWiki','wiki'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
- $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill">No timer</span>';
+ $('#bannerPills').innerHTML='<span class="pill">Endless intake</span><span class="pill">'+game.history.length+' dispatched</span><span class="pill jp-career-pill">Earned level '+Levels.snapshot(game).earned.id+'</span><span class="pill">No timer</span>';
  if(view==='guide')return;
  if(view==='wiki'){$('#wikiView').innerHTML=Wiki.render(wikiTopic,wikiQuery,wikiReturn===game.active);return;}
  if(view==='archive'){renderArchive();return}
  if(view==='redaction'){$('#redactionView').innerHTML='<div class="jp-archive-wayfinding"><button type="button" class="secondary" id="redactionBack">Back to archive</button></div>'+Redaction.render(game);return}
  if(view==='cabinet'){$('#cabinetView').innerHTML=Filing.render(game)+Cab.render(game,esc);return}
  if(view==='account'){window.JPAccount.render();return}
+ if(view==='levels'){$('#levelsView').innerHTML=Levels.render(game,levelAdmin(),levelFilter);return}
  if(view==='achievements'){$('#achievementsView').innerHTML=Awards.render(game,awardFilter);return}
  if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
- const c=current(),d=docket(c);renderTray();
- $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?categoriesFor(c).find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="jp-case-meta"><span class="pill case-person">'+esc(c.nm)+'</span><span class="pill">'+esc(Shift.describe(c))+' · '+c.pages.length+' source sheets</span>'+(c.diagnostic?'<span class="pill jp-diagnostic-case-pill">Simulation only</span>':'')+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="ledger">Jump to error log ('+Object.keys(d.pins).length+')</button></div>';
+ const c=current(),d=docket(c),career=Levels.levelFor(game,c.n);renderTray();
+ $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?categoriesFor(c).find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="jp-case-meta"><span class="pill case-person">'+esc(c.nm)+'</span><span class="pill">'+esc(Shift.describe(c))+' · '+c.pages.length+' source sheets</span>'+(c.diagnostic?'<span class="pill jp-diagnostic-case-pill">Simulation only</span>':'')+(career?'<span class="pill jp-career-pill">Career L'+career.id+' · '+esc(career.title)+'</span>':'')+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="ledger">Jump to error log ('+Object.keys(d.pins).length+')</button></div>';
  renderScreen(c,d);renderLedger(c,d);
 }
 const esc=escape;
@@ -78,7 +80,7 @@ function renderTray(){
  $('#jp-shift-profile').value=Shift.current(game);
  $('#jp-shift-hint').textContent=Shift.text(game)+' New arrivals are psychology-office dossiers. Existing folders keep their original paperwork.';
  const tray=game.queue.filter(n=>trayFilter==='all'||(game.cases[n]?.category||'none')===trayFilter);
- $('#docketList').innerHTML=tray.length?tray.map(n=>{const c=caseByN(n), d=game.cases[n],cat=categoriesFor(c).find(x=>x.key===d?.category);return '<button class="tray-folder '+(n===game.active?'active':'')+'" data-case="'+n+'" '+(n===game.active?'aria-current="true"':'')+'><span class="folder-glyph" aria-hidden="true">'+(cat?.icon??'▰')+'</span><span><strong>'+esc(c.event)+'</strong><small>'+c.id+' · '+esc(cat?.name??'Unsorted')+(game.revisions?.[n]?' · Returned':'')+'</small></span></button>'}).join(''):'<p class="quiet tray-empty">No folders in this category.</p>';
+ $('#docketList').innerHTML=tray.length?tray.map(n=>{const c=caseByN(n), d=game.cases[n],cat=categoriesFor(c).find(x=>x.key===d?.category);return '<button class="tray-folder '+(n===game.active?'active':'')+'" data-case="'+n+'" '+(n===game.active?'aria-current="true"':'')+'><span class="folder-glyph" aria-hidden="true">'+(cat?.icon??'▰')+'</span><span><strong>'+esc(c.event)+'</strong><small>'+c.id+' · '+esc(cat?.name??'Unsorted')+(game.revisions?.[n]?' · Returned':'')+(Levels.levelFor(game,n)?' · Career L'+Levels.levelFor(game,n).id:'')+'</small></span></button>'}).join(''):'<p class="quiet tray-empty">No folders in this category.</p>';
 }
 function renderScreen(c,d){
  const names=['Intake & cleanup','Dossier reader','Supervisor report','Sign the papers','Scan station'];
@@ -188,7 +190,7 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The '+c.pages.length+' source sheets and desk references. Solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){sourceReturn=null;const c=current(),d=docket(c);d.step=s;notice='';save();render();window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to($('#stageTitle'),'nearest',true);announce(stages[s]);}
-function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='levels'&&location.hash!=='#levels')history.replaceState(null,'',location.pathname+location.search+'#levels');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='levels'&&location.hash==='#levels')||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const fieldLabel=(c,k)=>(k==='dxRuling'?'Fictional diagnosis':Study.label(k)??DX.rulingNotes.find(([id])=>id===k)?.[1])??(k==='policy'&&c?.diagnostic?'Documentation completeness and handoff':reportLabels[k]);
 const worksheetFields=c=>Psych.worksheet(c,B.fieldsFor?.(c)??B.fields);
@@ -221,28 +223,44 @@ function send(c,d){
  if(routing.length){notice='Routing slip needs attention: '+routing.map(k=>G.routeFields.find(f=>f[0]===k)[1]).join(', ')+'. Compare each field with the directory.';const open=$('#directory')?.open;render();$('#directory').open=!!open;window.JPMotion.to($('#notice'));return}
  const audit=G.audit(c,d);
  if(!audit.ok){Close.noteReview(d,audit);auditReview=audit;d.scan=null;notice='The supervisor has returned your REVIEW for revision; no dispatch was sent.';save();render();window.JPMotion.to($('.audit-result'));return}
- const receipt='PB-R'+String(game.history.length+1).padStart(5,'0');
+ const receipt='PB-R'+String(game.history.length+1).padStart(5,'0'),previousRank=Levels.snapshot(game).earned.id;
  const record={n:c.n,id:c.id,nm:c.nm,event:c.event,category:c.cat.key,...(c.profile?{profile:c.profile}:{}),...(c.psychology?{psychology:true,categoryName:c.cat.name}:{}),...(c.diagnostic?{diagnostic:true}:{}),...(c.fullClinicalReport?{fullClinicalReport:true}:{}),receipt,memo:d.memo,pins:d.pins,route:d.route,dispatch:d.dispatch,scan:d.scan,verify:d.verify,signer:d.signer,ink:d.signatures,inkColor:S.ink(game),stampText:S.stamp(game),stampColor:S.stampColor(game),sentAt:Date.now()};
  game.history.push(record);
  Filing.enqueue(game,record);
  delete game.cases[c.n];game.queue=game.queue.filter(n=>n!==c.n);
  const follow=R.schedule(G,game,c,record), followN=Number(follow?.n??follow?.idNumber);
  const hasFollow=Number.isSafeInteger(followN)&&game.queue.includes(followN);
- Close.record(game,record,d,hasFollow);
+ Close.record(game,record,d,hasFollow);Levels.record(game,record,hasFollow);
  const scheduled=Continuity.schedule(game,c,record,hasFollow);
  if(!hasFollow)Shift.queue(game);
  game.active=game.queue[0];
+ const careerReceipt=Levels.snapshot(game),earnedHere=Levels.dispatchXP(record);
  notice='';auditReview=null;cleanMessage='';sound();save();render();
- openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp" style="--jp-receipt-color:'+esc(record.stampColor)+'">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p><p><strong>Recorded disposition:</strong> '+esc(d.memo.outcome==='release'?'Released for processing':'Returned to the receiving office for corrections')+'. Your reviewed copy is retained in the archive; this receipt records a successful simulated dispatch.</p>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+Worked.button('prime:'+record.n)+(scheduled?inboxButton():'')+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
+ openModal('Dispatch accepted','<div class="receipt"><span class="receipt-stamp" style="--jp-receipt-color:'+esc(record.stampColor)+'">'+esc(record.stampText)+'</span><p><strong>'+esc(c.id)+'</strong> was routed to '+esc(c.route.recipient)+' at '+esc(c.route.team)+'.</p><p>Receipt: <strong>'+receipt+'</strong> · '+d.scan.pages+' pages · '+Object.keys(d.pins).length+' marks</p><p><strong>Recorded disposition:</strong> '+esc(d.memo.outcome==='release'?'Released for processing':'Returned to the receiving office for corrections')+'. Your reviewed copy is retained in the archive; this receipt records a successful simulated dispatch.</p><div class="jp-level-receipt"><strong>+'+earnedHere+' career XP</strong><br>'+(careerReceipt.earned.id>previousRank?'New earned rank: Level '+careerReceipt.earned.id+' · '+esc(careerReceipt.earned.title):'Earned level '+careerReceipt.earned.id+' · '+careerReceipt.xp.toLocaleString('en-GB')+' XP total')+(record.careerLevel&&!hasFollow?'<br>Career Level '+record.careerLevel+' assignment completed.':'')+'</div>'+(hasFollow?'<p class="return-receipt">A revised copy has arrived in your tray. Your original report stays on file.</p>':'')+'</div><div class="stage-actions">'+(hasFollow?'<button class="secondary" data-return-case="'+followN+'">Open returned packet</button>':'')+Close.receipt(record,hasFollow)+Worked.button('prime:'+record.n)+(scheduled?inboxButton():'')+'<button class="secondary" id="receiptFiling">File original in Cabinet</button><button class="secondary" id="receiptArchive">View archive</button><button type="button" class="secondary" data-jp-desk-reset aria-haspopup="dialog">Desk reset</button><button class="primary" data-close>Next dossier</button></div>');
 }
 function enqueueIntake(confirmDiagnostic=false,collection){
  const n=Shift.queue(game,{confirmDiagnostic,collection});
  game.active=n;trayFilter='all';notice='New dossier added to your tray.';auditReview=null;cleanMessage='';
  save();render();buttonFocus('[data-case="'+n+'"]');window.JPMotion.to($('#workhead'));
 }
-function openDiagnosticIntake(){
- diagnosticRequest=game;
- openModal('Fictional diagnostic dossier','<div class="jp-diagnostic-warning"><p class="eyebrow">SIMULATION ONLY</p><p id="jp-diagnostic-description">This dossier asks you to make a fictional diagnosis for an invented client. It is not a real psychological assessment, diagnosis, or advice.</p><p>You’ll compare real DSM-5-TR diagnosis names, but all clients and records are fictional. These are simplified study cases, not the full diagnostic criteria or a real test. New packets require the evidence and reasoning worksheet in addition to the signed opinion. Never enter real symptoms, names, or health details.</p><label class="jp-diagnostic-collection" for="jp-diagnostic-collection">Case collection</label><select id="jp-diagnostic-collection">'+DX.collections.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('')+'</select><label class="jp-diagnostic-consent" for="jp-diagnostic-ack"><input type="checkbox" id="jp-diagnostic-ack"> <span>I understand I’m diagnosing a fictional character, not assessing a real person.</span></label><div class="stage-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="button" class="primary" id="confirmDiagnosticIntake" disabled>Add fictional dossier</button></div></div>','jp-diagnostic-modal');
+function activateCareer(result){
+ if(!result?.n)return;
+ sourceReturn=null;game.active=result.n;trayFilter='all';auditReview=null;cleanMessage='';
+ save();setView('desk');notice=result.resumed?'Your career assignment is back on the desk.':'Career assignment accepted: Level '+result.level.id+' · '+result.level.assignment+'.';
+ const c=current();renderScreen(c,docket(c));buttonFocus('[data-case="'+result.n+'"]');window.JPMotion.to($('#workhead'));
+}
+function openCareer(id){
+ if(view!=='levels'||window.JPAccount?.mayEdit?.()===false)return;
+ const result=Levels.start(game,id,levelAdmin(),Shift,false);
+ if(result.needsConsent){openDiagnosticIntake(result.level.id);return;}
+ if(result.error){announce(result.error);render();return;}
+ activateCareer(result);
+}
+function openDiagnosticIntake(careerId=null){
+ const career=careerId==null?null:Levels.find(careerId);
+ if(careerId!=null&&(!career||career.profile!=='diagnostic'||!Levels.mayAccess(game,career.id,levelAdmin())))return;
+ diagnosticRequest=game;diagnosticLevelRequest=career?.id??null;
+ openModal('Fictional diagnostic dossier','<div class="jp-diagnostic-warning"><p class="eyebrow">SIMULATION ONLY</p><p id="jp-diagnostic-description">This dossier asks you to make a fictional diagnosis for an invented client. It is not a real psychological assessment, diagnosis, or advice.</p><p>You’ll compare real DSM-5-TR diagnosis names, but all clients and records are fictional. These are simplified study cases, not the full diagnostic criteria or a real test. New packets require the evidence and reasoning worksheet in addition to the signed opinion. Never enter real symptoms, names, or health details.</p>'+(career?'<p><strong>Career assignment:</strong> Level '+career.id+' · '+esc(career.assignment)+'.</p>':'')+'<label class="jp-diagnostic-collection" for="jp-diagnostic-collection">Case collection</label><select id="jp-diagnostic-collection" '+(career?'disabled':'')+'>'+DX.collections.filter(([id])=>!career||id===career.collection).map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('')+'</select><label class="jp-diagnostic-consent" for="jp-diagnostic-ack"><input type="checkbox" id="jp-diagnostic-ack"> <span>I understand I’m diagnosing a fictional character, not assessing a real person.</span></label><div class="stage-actions"><button type="button" class="secondary" data-close>Cancel</button><button type="button" class="primary" id="confirmDiagnosticIntake" disabled>Add fictional dossier</button></div></div>','jp-diagnostic-modal');
  $('#modal').setAttribute('aria-describedby','jp-diagnostic-description');
  $('#modalTitle').focus({preventScroll:true});
 }
@@ -284,6 +302,9 @@ document.addEventListener('click',e=>{
  }
  if(b.id==='wikiBackReport'&&wikiReturn===game.active){setView('desk');buttonFocus('#openWikiFromReport');return;}
  if(view==='wiki'&&Wiki.keys.includes(b.dataset.wikiTopic)){wikiTopic=b.dataset.wikiTopic;render();window.JPMotion.to($('#wikiTopicTitle'),'start',true);return;}
+ if(b.id==='navLevels'||b.id==='guideOpenLevels'||b.id==='accountOpenLevels'){setView('levels');return}
+ if(b.dataset.jpLevelFilter&&['all','unlocked','locked'].includes(b.dataset.jpLevelFilter)&&view==='levels'){levelFilter=b.dataset.jpLevelFilter;render();buttonFocus('[data-jp-level-filter="'+levelFilter+'"]');return;}
+ if(b.dataset.jpCareerLevel){openCareer(Number(b.dataset.jpCareerLevel));return;}
  if(b.id==='navAchievements'||b.id==='guideOpenAchievements'){setView('achievements');return}
  if(b.id==='navStationery'){setView('stationery');return}
  if(b.dataset.archiveOpen){openRecord(Number(b.dataset.archiveOpen));return}
@@ -303,10 +324,19 @@ document.addEventListener('click',e=>{
   enqueueIntake();return;
  }
  if(b.id==='confirmDiagnosticIntake'){
-  if(view!=='desk'||diagnosticRequest!==game||Shift.current(game)!=='diagnostic'||!$('#modal').open||!$('#jp-diagnostic-ack')?.checked)return;
+  if(diagnosticRequest!==game||!$('#modal').open||!$('#jp-diagnostic-ack')?.checked)return;
+  if(window.JPAccount?.mayEdit?.()===false)return;
+  if(diagnosticLevelRequest!=null){
+   const l=Levels.find(diagnosticLevelRequest);
+   if(view!=='levels'||!l||l.profile!=='diagnostic'||!Levels.mayAccess(game,l.id,levelAdmin())||$('#jp-diagnostic-collection')?.value!==l.collection)return;
+   const result=Levels.start(game,l.id,levelAdmin(),Shift,true);
+   if(result.error||result.needsConsent)return;
+   diagnosticRequest=null;diagnosticLevelRequest=null;$('#modal').close();activateCareer(result);return;
+  }
+  if(view!=='desk'||Shift.current(game)!=='diagnostic')return;
   const collection=$('#jp-diagnostic-collection')?.value;
   if(!DX.collections.some(([id])=>id===collection))return;
-  diagnosticRequest=null;$('#modal').close();enqueueIntake(true,collection);return;
+  diagnosticRequest=null;diagnosticLevelRequest=null;$('#modal').close();enqueueIntake(true,collection);return;
  }
  if(b.dataset.case){sourceReturn=null;game.active=Number(b.dataset.case);notice='';auditReview=null;cleanMessage='';save();render();buttonFocus('[data-case="'+game.active+'"]');window.JPMotion.to($('#workhead'));return}
  if(b.hasAttribute('data-jp-brief-return')){
@@ -362,7 +392,7 @@ document.addEventListener('click',e=>{
  if(b.id==='sendPacket'){send(c,d);return}
  if(b.id==='searchArchive'){archiveQuery=$('#archiveSearch').value;renderArchive();buttonFocus('#archiveSearch');return}
 });
-$('#modal').addEventListener('close',()=>{diagnosticRequest=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else if(view==='desk')$('#workbench').focus({preventScroll:true})});
+$('#modal').addEventListener('close',()=>{diagnosticRequest=null;diagnosticLevelRequest=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else if(view==='desk')$('#workbench').focus({preventScroll:true})});
 document.addEventListener('submit',e=>{
  if(e.target.id==='psychWikiSearch'&&view==='wiki'){e.preventDefault();wikiQuery=$('#psychWikiQuery').value.trim().slice(0,80);const matches=Wiki.search(wikiQuery);if(matches.length&&!matches.includes(wikiTopic))wikiTopic=matches[0];render();buttonFocus('#psychWikiQuery');return;}
  if(addonEvent(e))return;
@@ -643,8 +673,13 @@ function updateRecordPaper(id){
 let guestSession=null, inCloudDesk=false;
 window.JPAccount.bridge(()=>inCloudDesk?guestSession:game);
 document.addEventListener('jp-desk-reset-complete',()=>{Awards.resetCompleted(game);save();if(view==='achievements')render();});
+window.addEventListener('jp-level-access',()=>{
+ if(diagnosticLevelRequest!=null&&!Levels.mayAccess(game,diagnosticLevelRequest,levelAdmin())&&$('#modal').open)$('#modal').close();
+ if(view==='levels')render();
+});
 window.addEventListener('jp-account-mode',e=>{
- awardFilter='all';wikiReturn=null;
+ awardFilter='all';levelFilter='all';wikiReturn=null;
+ if(diagnosticLevelRequest!=null&&$('#modal').open)$('#modal').close();
  if(e.detail.active&&!inCloudDesk)guestSession=game;
  game=seedDesk(e.detail.active?e.detail.game:(guestSession??read()));
  inCloudDesk=e.detail.active;
@@ -670,6 +705,7 @@ function openGuideAnchor(){
 function openDeskAnchor(){
  if(location.hash==='#psych-wiki'){setView('wiki');return;}
  if(location.hash==='#achievements'){setView('achievements');return;}
+ if(location.hash==='#levels'){setView('levels');return;}
  openGuideAnchor();
 }
 openDeskAnchor();

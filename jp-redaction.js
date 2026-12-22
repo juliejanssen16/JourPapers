@@ -106,7 +106,7 @@
   const c=make(d.n,d.origin,d.version??1),parts=publicCopy(c,d.marks);
   if(!parts)return null;
   const reasons=Object.fromEntries(fields(c).filter(r=>r.rule).map(r=>[r.id,{rule:r.rule,note:String(d.marks[r.id].note).trim().slice(0,cap)}]));
-  const issued={n:d.n,origin:c.origin,version:d.version??1,reasons};s.history=[issued,...s.history].slice(0,limit);s.active=null;
+  const issued={n:d.n,origin:c.origin,version:d.version??1,reasons};s.completedCount=Math.max(Number.isSafeInteger(s.completedCount)&&s.completedCount>=0?s.completedCount:0,new Set(s.history.map(x=>x.n).filter(okNum)).size)+1;s.history=[issued,...s.history].slice(0,limit);s.active=null;
   return issued;
  }
  function filedCopy(c){

@@ -98,6 +98,7 @@
   const out=verify(g);if(!out.ok)return out;
   const s=mutate(g),{r,req,x}=out;
   const prior=Array.isArray(s.ledger)?s.ledger:[];
+  s.completedCount=Math.max(Number.isSafeInteger(s.completedCount)&&s.completedCount>=0?s.completedCount:0,new Set(prior.map(x=>x.seq).filter(positive)).size)+1;
   s.ledger=[...prior,{seq:req.seq,target:r.n,finished:now,record:r.id,receipt:r.receipt,requester:x.requester,desk:x.receivingDesk,
     mailbox:x.mailbox,via:req.via,scan:r.scan.id,pages:r.scan.pages,outcome:x.outcome,copyRule:x.copyRule,custody:x.custody,
     evidence:req.values.evidence,remarks:req.values.remarks}].slice(-openLogLength);
