@@ -10,12 +10,15 @@ assert.deepEqual(Array.from(nav.matchAll(/<button id="([^"]+)"/g),x=>x[1]).slice
 assert.match(guide, /id="guideView"[^>]+hidden[^>]+tabindex="-1"/);
 const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);
 const anchors = [...guide.matchAll(/href="#([^"]+)"/g)].map(x=>x[1]);
-assert.equal(new Set(anchors).size,18);
-assert.equal(anchors.length,22);
+assert.equal(new Set(anchors).size,21);
+assert.equal(anchors.length,27);
 for(const [id,copy] of [
  ['guide-closeout',/See an example reconciliation note/],
  ['guide-final-records',/Leave as draft/],
- ['guide-new-desks',/draw your initials/],
+ ['guide-new-desks',/draw your initials/i],
+ ['guide-evidence-board',/Append citations to Findings/],
+ ['guide-correspondence',/Schedule fictional follow-up/],
+ ['guide-worked-answers',/Compare worked answers/],
  ['guide-retrieval',/Select this version for retrieval/],
  ['guide-circulars',/intake day is day zero/i],
  ['guide-redaction',/Download text copy/],
@@ -35,6 +38,8 @@ assert.ok(anchors.includes('guide-closeout'));
 assert.ok(anchors.includes('guide-expansion'));
 for(const id of anchors) assert.equal(ids.filter(i=>i===id).length,1,id);
 assert.match(guide, /Which page contains what\?/);
+assert.match(guide, /What if my worksheet has more fields than this\?/);
+assert.match(guide, /Drag each sheet by its dotted grip/);
 assert.match(guide, /<details[^>]*><summary>Reveal the answer and sample memo/);
 assert.match(guide, /data-guide-desk/);
 assert.match(read('prime.js'), /if\(b\.id==='navGuide'\)\{setView\('guide'\);return\}/);
