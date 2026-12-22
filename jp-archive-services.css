@@ -12,5 +12,5 @@
 .jp-archive-service:focus-visible {outline:.15rem solid currentColor;outline-offset:.15rem}
 @media (hover:hover) {.jp-archive-service:hover {background:#f2d5e5}}
 #jp-archive-retrieval,#jp-archive-dispatches,#redactionView {scroll-margin-top:1rem}
-.jp-archive-wayfinding {padding:.4rem 0 .75rem}
+.jp-archive-wayfinding {display:flex;flex-wrap:wrap;align-items:center;gap:.65rem 1.15rem;padding:.4rem 0 1.15rem}\n.jp-archive-wayfinding > button {min-block-size:2.75rem;max-inline-size:100%;white-space:normal}\n.jp-archive-wayfinding > .text-btn {padding-inline:.25rem}
 body.contrast .jp-archive-service {border-color:currentColor}
