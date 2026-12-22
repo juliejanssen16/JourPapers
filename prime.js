@@ -618,6 +618,7 @@ window.addEventListener('jp-saving-change',e=>{
  if(e.detail.restore){game=read(game);notice='';auditReview=null;cleanMessage='';render();}
  save(!e.detail.external);
 });
+window.JPSpecialistDesks.mount({document,getGame:()=>game,save});
 render();save();
 function openGuideAnchor(){
  const hash=location.hash.slice(1);

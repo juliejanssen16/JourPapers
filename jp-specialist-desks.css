@@ -1,0 +1,59 @@
+.jp-specialist-entry { margin-top:.4rem; width:100%; min-height:44px; }
+#jp-specialist-dialog {
+  box-sizing:border-box; width:min(940px,calc(100% - 1.5rem)); max-width:none;
+  max-height:calc(100dvh - 1.5rem); overflow:auto; overscroll-behavior:contain;
+  color:#48263b; background:#fff7fb; border:1px solid #d5a5bf; border-radius:20px;
+}
+#jp-specialist-dialog::backdrop { background:rgba(61,32,51,.42); }
+.sp-head { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.12rem 0 .58rem; border-bottom:1px solid #e6c2d5; }
+.sp-head h2 { margin:.12rem 0; font-family:Georgia,serif; font-size:clamp(1.45rem,4vw,2rem); }
+.sp-head p { margin:.25rem 0 .35rem; max-width:58ch; }
+.sp-head button { flex:none; }
+.sp-tabs,.sp-actions { display:flex; flex-wrap:wrap; gap:.55rem; margin:.9rem 0; align-items:center; }
+#jp-specialist-dialog button { min-height:44px; white-space:normal; }
+.sp-content { min-width:0; overflow-wrap:anywhere; }
+.sp-kicker { color:#754162; font-size:.72rem; font-weight:750; letter-spacing:.075em; }
+.sp-content h3 { margin:.1rem 0; font-family:Georgia,serif; font-size:clamp(1.28rem,4vw,1.8rem); }
+.sp-sub { margin:.22rem 0 .85rem; color:#68465d; }
+.sp-rule,.sp-slip,.sp-errors,.sp-originals { border:1px solid #dfb4ca; border-radius:12px; padding:.75rem .9rem; margin:.8rem 0; }
+.sp-rule { background:#f9e9f4; line-height:1.55; }
+.sp-source-list,.sp-split,.sp-fields,.sp-compare-row>div { display:grid; gap:.7rem; }
+.sp-source-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.sp-split,.sp-fields,.sp-compare-row>div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sp-paper,.sp-claim,.sp-compare-row,.sp-ledger-list li { border:1px solid #e3b9cf; border-radius:12px; background:#fffcfe; padding:.7rem .8rem; }
+.sp-paper p,.sp-claim p,.sp-compare-row p { margin:.3rem 0; line-height:1.56; }
+.sp-paper h4,.sp-content h4 { margin:.16rem 0 .4rem; }
+.sp-claim + .sp-claim { margin-top:.6rem; }
+.sp-field { display:grid; min-width:0; gap:.25rem; font-size:.94rem; }
+.sp-field select,.sp-field textarea { box-sizing:border-box; width:100%; color:#48263b; background:#fff; border:1px solid #ba849f; border-radius:8px; padding:.55rem; min-height:44px; }
+.sp-note { margin:.75rem 0; }
+.sp-note span,.sp-ref { color:#68465d; font-size:.9rem; }
+.sp-note textarea { resize:vertical; }
+.sp-ink { display:block; width:100%; height:clamp(86px,21vw,140px); border:1px dashed #aa6e8e; border-radius:9px; background:#fff; touch-action:none; cursor:crosshair; }
+.sp-ink:focus-visible,.sp-field select:focus-visible,.sp-field textarea:focus-visible,#jp-specialist-dialog button:focus-visible { outline:3px solid #852a64; outline-offset:2px; }
+.sp-sign p { margin:.35rem 0 .65rem; }
+.sp-errors { background:#fff0eb; color:#662c36; }
+.sp-errors[hidden] { display:none; }
+.sp-errors ul { margin:.3rem 0; }
+.sp-slots > div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.3rem; padding:.45rem 0; border-top:1px solid #f1d8e6; }
+.sp-request { margin-top:.5rem; border-top:1px solid #f1d8e6; padding-top:.35rem; }
+.sp-request p { margin:.08rem 0; }
+.sp-compare { display:grid; gap:.65rem; }
+.sp-compare-row>div>div { background:#f8edf7; padding:.55rem; border-radius:8px; white-space:pre-wrap; }
+.sp-compare-row>div>div:nth-child(2) { background:#fcf1ec; }
+.sp-ledger-list { list-style:none; padding:0; display:grid; gap:.55rem; }
+.sp-ledger-list li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+.sp-ledger-list span { display:block; }
+.sp-originals summary { cursor:pointer; padding:.15rem 0; font-weight:700; }
+.sp-originals .sp-source-list { margin-top:.55rem; }
+body.contrast #jp-specialist-dialog,body.contrast #jp-specialist-dialog .sp-paper,body.contrast #jp-specialist-dialog .sp-field select,body.contrast #jp-specialist-dialog .sp-field textarea { color:#291322; border-color:#713b59; }
+body.large-bureau .sp-content p { font-size:1.08rem; }
+@media(max-width:680px){
+ #jp-specialist-dialog { padding:.85rem; }
+ .sp-source-list,.sp-split { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:440px){
+ .sp-fields,.sp-compare-row>div { grid-template-columns:minmax(0,1fr); }
+ .sp-tabs>button { flex:1 1 43%; }
+ .sp-actions>button { flex:1 1 auto; }
+}
