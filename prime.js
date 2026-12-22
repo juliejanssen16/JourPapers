@@ -8,7 +8,7 @@ let wikiTopic='method',wikiQuery='',wikiReturn=null;
 const Psych=window.JPPsychology, Names=window.JPCaseNames, Close=window.JPCloseout, Retrieval=window.JPArchiveRequests, Redaction=window.JPRedaction;
 const seedDesk=(state,fresh=false)=>Psych.start(Names.start(state,fresh),fresh);
 function read(fallback=seedDesk(window.JPShift.fresh(G.defaults()),true)){if(!window.JPPrivacy?.allowed())return fallback;try{const q=JSON.parse(localStorage.getItem(key));if(q?.queue?.length&&q.cases&&q.history)return seedDesk({...G.defaults(),...q,prefs:{...G.defaults().prefs,...q.prefs}})}catch{}return fallback}
-let game=read(),view='desk',trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio,diagnosticRequest=null;
+let game=read(),view='desk',deskPage='tray',ledgerOpen=false,trayFilter='all',archiveFilter='all',archiveQuery='',notice='',auditReview=null,cleanMessage='',returnFocus=null,screenJumpOrigin=null,audio,diagnosticRequest=null;
 const R=window.JPRevisions,S=window.JPStationery,Cab=window.JPCabinet,Shift=window.JPShift,Tabs=window.JPStickyTabs,Filing=window.JPPhysicalFiling;
 const caseByN=n=>{
  const c=R.createCase(G,n,game);
@@ -43,6 +43,7 @@ function render(){
  Object.entries({focus:'focus-bureau',large:'large-bureau',contrast:'contrast'}).forEach(([k,v])=>document.body.classList.toggle(v,game.prefs[k]));
  S.apply(game,document.body);
  $('#deskGrid').hidden=view!=='desk';
+ $('#officeHero').hidden=view!=='desk'||deskPage!=='tray';
  for(const key of ['guide','archive','redaction','cabinet','stationery','achievements','wiki','account'])$('#'+key+'View').hidden=view!==key;
  for(const [id,v] of [['navGuide','guide'],['navDesk','desk'],['navArchive','archive'],['navCabinet','cabinet'],['navStationery','stationery'],['navAchievements','achievements'],['navPsychWiki','wiki'],['navAccount','account']]){if(view===v)$('#'+id).setAttribute('aria-current','page');else $('#'+id).removeAttribute('aria-current')}
  $('#archiveCount').textContent=game.history.length;
@@ -55,9 +56,19 @@ function render(){
  if(view==='account'){window.JPAccount.render();return}
  if(view==='achievements'){$('#achievementsView').innerHTML=Awards.render(game,awardFilter);return}
  if(view==='stationery'){$('#stationeryView').innerHTML=S.render(game,esc);return}
- const c=current(),d=docket(c);renderTray();
- $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?categoriesFor(c).find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="jp-case-meta"><span class="pill case-person">'+esc(c.nm)+'</span><span class="pill">'+esc(Shift.describe(c))+' · '+c.pages.length+' source sheets</span>'+(c.diagnostic?'<span class="pill jp-diagnostic-case-pill">Simulation only</span>':'')+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="ledger">Jump to error log ('+Object.keys(d.pins).length+')</button></div>';
- renderScreen(c,d);renderLedger(c,d);
+ const isCase=deskPage==='case';
+ const tray=$('#work-tray'),room=$('#jp-case-room'),ledger=$('#ledgerPanel');
+ $('#deskGrid').dataset.deskPage=deskPage;
+ tray.hidden=isCase;room.hidden=!isCase;room.dataset.ledgerOpen=String(isCase&&ledgerOpen);
+ ledger.hidden=!isCase||!ledgerOpen;
+ for(const tab of document.querySelectorAll('[data-desk-page-link]')){
+  if(tab.dataset.deskPageLink===deskPage)tab.setAttribute('aria-current','page');
+  else tab.removeAttribute('aria-current');
+ }
+ if(!isCase){renderTray();return;}
+ const c=current(),d=docket(c);
+ $('#workhead').innerHTML='<div class="case-head"><div class="file-tab"><span aria-hidden="true">'+c.cat.icon+'</span></div><div><div class="eyebrow">'+c.id+' · '+esc(d.category?categoriesFor(c).find(x=>x.key===d.category)?.name:'Unsorted intake')+'</div><h2>'+esc(c.event)+'</h2></div><span class="jp-case-meta"><span class="pill case-person">'+esc(c.nm)+'</span><span class="pill">'+esc(Shift.describe(c))+' · '+c.pages.length+' source sheets</span>'+(c.diagnostic?'<span class="pill jp-diagnostic-case-pill">Simulation only</span>':'')+'</span></div><nav class="step-nav" aria-label="Case workflow">'+stages.map((s,i)=>'<button data-step="'+i+'" '+(d.step===i?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+s+'</button>').join('')+'</nav><div class="jp-case-log"><button type="button" class="text-btn" id="jp-case-ledger" aria-controls="ledgerPanel" aria-expanded="'+ledgerOpen+'" data-screen-jump="ledger">'+(ledgerOpen?'Go to error log':'Show error log')+' ('+Object.keys(d.pins).length+')</button></div>';
+ renderScreen(c,d);if(ledgerOpen)renderLedger(c,d);
 }
 const esc=escape;
 const inboxButton=()=>Continuity.btn('inbox','Correspondence'+(Continuity.inbox(game).ready?' ('+Continuity.inbox(game).ready+' new)':''));
@@ -138,7 +149,7 @@ function scanner(c,d){
 }
 function renderLedger(c,d){
  const entries=Object.entries(d.pins);
- $('#ledgerPanel').innerHTML='<div class="rail-head"><div class="eyebrow">02 · AUDIT STRIP</div><h2>Error log <span class="count">'+entries.length+'</span></h2></div><p class="quiet ledger-intro">Mark the exact source line. Add a classification, severity, and your own note.</p><div class="pin-list">'+(entries.length?entries.map(([k,a],i)=>{const page=loc(c,k), row=page?.lines.find(r=>r.key===k);return '<article class="pin-card '+esc(a.severity)+'"><span class="eyebrow">E-'+String(i+1).padStart(2,'0')+' · '+esc(severity[a.severity])+'</span><h4>'+esc(row?.label??k)+'</h4><small>'+esc(G.issueTypes[a.type]??a.type)+' · '+esc(page?.name)+'</small>'+(a.note?'<p>'+esc(a.note)+'</p>':'')+'<div class="pin-actions"><button class="text-btn" data-jump="'+k+'">View source</button><button class="text-btn" data-mark="'+k+'">Edit</button><button class="text-btn" data-remove="'+k+'">Remove</button></div></article>'}).join(''):'<div class="ledger-empty"><span aria-hidden="true">⌑</span><strong>No marks yet</strong><p>Open the dossier reader and mark a line if it needs correction.</p></div>')+'</div><div class="ledger-legend"><span>❀ Your annotations</span><span>Not included until scanned</span></div><div class="jp-workbench-links"><button type="button" class="text-btn" data-screen-jump="workbench">Back to case</button></div>';
+ $('#ledgerPanel').innerHTML='<div class="rail-head"><div class="eyebrow">02 · AUDIT STRIP</div><h2>Error log <span class="count">'+entries.length+'</span></h2></div><p class="quiet ledger-intro">Mark the exact source line. Add a classification, severity, and your own note.</p><div class="pin-list">'+(entries.length?entries.map(([k,a],i)=>{const page=loc(c,k), row=page?.lines.find(r=>r.key===k);return '<article class="pin-card '+esc(a.severity)+'"><span class="eyebrow">E-'+String(i+1).padStart(2,'0')+' · '+esc(severity[a.severity])+'</span><h4>'+esc(row?.label??k)+'</h4><small>'+esc(G.issueTypes[a.type]??a.type)+' · '+esc(page?.name)+'</small>'+(a.note?'<p>'+esc(a.note)+'</p>':'')+'<div class="pin-actions"><button class="text-btn" data-jump="'+k+'">View source</button><button class="text-btn" data-mark="'+k+'">Edit</button><button class="text-btn" data-remove="'+k+'">Remove</button></div></article>'}).join(''):'<div class="ledger-empty"><span aria-hidden="true">⌑</span><strong>No marks yet</strong><p>Open the dossier reader and mark a line if it needs correction.</p></div>')+'</div><div class="ledger-legend"><span>❀ Your annotations</span><span>Not included until scanned</span></div><div class="jp-ledger-tools"><button type="button" class="text-btn" id="jp-close-ledger">Hide log</button><button type="button" class="text-btn" data-screen-jump="workbench">Back to case</button></div>';
 }
 function showAudit(c,z){
  const line=k=>{const p=loc(c,k);return p?.lines.find(l=>l.key===k)?.label??k};
@@ -166,7 +177,17 @@ function openMark(c,d,k){
 function openSettings(){openModal('Desk settings','<div class="settings-grid">'+[['focus','Focus mode','Hide the banner and decorative surfaces.'],['large','Larger dossier text','Increase the size of long reading passages and field values.'],['contrast','Stronger contrast','Increase border and text contrast.'],['sound','Soft scanner sound','Play a quiet signal on scan and dispatch.']].map(([k,l,h])=>'<label><input type="checkbox" data-pref="'+k+'" '+(game.prefs[k]?'checked':'')+'><span><strong>'+l+'</strong><small>'+h+'</small></span></label>').join('')+'</div><p><a href="classic.html">Open the original desk</a>. It keeps its own progress.</p>')}
 function printPacket(c){openModal(c.id+' · Printable dossier','<div class="print-controls"><button class="primary" id="printNow">Print or save as PDF</button><p class="quiet">The '+c.pages.length+' source sheets and desk references. Solution and routing answers are not included.</p></div><div class="print-stack">'+[...c.pages,...c.refs].map(p=>'<article><div class="eyebrow">'+c.id+' · '+esc(p.type)+'</div><h3>'+esc(p.name)+'</h3><p>'+esc(p.intro)+'</p>'+p.p.map(x=>'<p>'+esc(x)+'</p>').join('')+'<dl>'+p.lines.map(l=>'<div><dt>'+esc(l.label)+'</dt><dd>'+esc(l.value)+'</dd></div>').join('')+'</dl></article>').join('')+'</div>','print-modal')}
 function transition(s){const c=current(),d=docket(c);d.step=s;notice='';save();render();window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to($('#stageTitle'),'nearest',true);announce(stages[s]);}
-function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki'))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?'workbench':v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function setView(v){const changed=view!==v;view=v;notice='';if(v==='wiki'&&location.hash!=='#psych-wiki')history.replaceState(null,'',location.pathname+location.search+'#psych-wiki');else if(v==='achievements'&&location.hash!=='#achievements')history.replaceState(null,'',location.pathname+location.search+'#achievements');else if((v!=='guide'&&location.hash.startsWith('#guide-'))||(v!=='achievements'&&location.hash==='#achievements')||(v!=='wiki'&&location.hash==='#psych-wiki')||(v!=='desk'&&['#workbench','#work-tray'].includes(location.hash)))history.replaceState(null,'',location.pathname+location.search);render();const pane=$('#'+(v==='desk'?(deskPage==='case'?'workbench':'work-tray'):v+'View'));if(changed)window.JPMotion.reveal(v==='guide'?pane.querySelector('.guide-cover'):pane);window.JPMotion.top(pane)}
+function showDeskPage(page,focus=true){
+ deskPage=page;
+ if(view!=='desk')setView('desk');else render();
+ const destination=page==='case'?'#workbench':'#work-tray';
+ if(location.hash!==destination)history.replaceState(null,'',location.pathname+location.search+destination);
+ if(focus){
+  $(page==='case'?'#workbench':'#tray-title')?.focus({preventScroll:true});
+  window.JPMotion.to($('.jp-room-nav'),'start');
+ }
+}
 function jump(k){const c=current(),d=docket(c),p=loc(c,k);if(!p)return;d.doc=p.id;d.step=1;d.compare=false;notice='';save();render();const e=$('#line-'+k);if(e){e.setAttribute('tabindex','-1');window.JPMotion.reveal($('#screen .stage'));window.JPMotion.to(e,'center',true);}}
 const fieldLabel=(c,k)=>(k==='dxRuling'?'Fictional diagnosis':Study.label(k)??DX.rulingNotes.find(([id])=>id===k)?.[1])??(k==='policy'&&c?.diagnostic?'Documentation completeness and handoff':reportLabels[k]);
 const worksheetFields=c=>Psych.worksheet(c,B.fieldsFor?.(c)??B.fields);
@@ -215,7 +236,7 @@ function send(c,d){
 function enqueueIntake(confirmDiagnostic=false,collection){
  const n=Shift.queue(game,{confirmDiagnostic,collection});
  game.active=n;trayFilter='all';notice='New dossier added to your tray.';auditReview=null;cleanMessage='';
- save();render();buttonFocus('[data-case="'+n+'"]');window.JPMotion.to($('#workhead'));
+ save();showDeskPage('case');
 }
 function openDiagnosticIntake(){
  diagnosticRequest=game;
@@ -232,17 +253,20 @@ document.addEventListener('click',e=>{
  if(b.dataset.screenJump){
   if(b.dataset.screenJump==='ledger'){
    screenJumpOrigin=b;
+   if(!ledgerOpen){ledgerOpen=true;render();}
    const dest=$('#ledgerPanel');
    dest.setAttribute('tabindex','-1');
    window.JPMotion.to(dest,'start',true);
   }else{
-   const dest=screenJumpOrigin?.isConnected?screenJumpOrigin:$('#workbench');
+   const dest=screenJumpOrigin?.isConnected?screenJumpOrigin:$('#jp-case-ledger')??$('#workbench');
    window.JPMotion.to(dest,'center',true);
   }
   return;
  }
+ if(b.id==='jp-close-ledger'){ledgerOpen=false;render();buttonFocus('#jp-case-ledger');return;}
+ if(b.dataset.deskPageLink){showDeskPage(b.dataset.deskPageLink);return;}
  if(b.id==='navGuide'){setView('guide');return}
- if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){setView('desk');return}
+ if(b.id==='navDesk'||b.hasAttribute('data-guide-desk')){showDeskPage('tray');return}
  if(b.id==='navRedaction'){setView('redaction');return}
  if(b.id==='redactionBack'){setView('archive');buttonFocus('#navRedaction');return}
  if(b.dataset.archiveJump){
@@ -259,13 +283,13 @@ document.addEventListener('click',e=>{
   if(wikiReturn){wikiTopic='method';wikiQuery='';}
   setView('wiki');return;
  }
- if(b.id==='wikiBackReport'&&wikiReturn===game.active){setView('desk');buttonFocus('#openWikiFromReport');return;}
+ if(b.id==='wikiBackReport'&&wikiReturn===game.active){showDeskPage('case',false);buttonFocus('#openWikiFromReport');return;}
  if(view==='wiki'&&Wiki.keys.includes(b.dataset.wikiTopic)){wikiTopic=b.dataset.wikiTopic;render();window.JPMotion.to($('#wikiTopicTitle'),'start',true);return;}
  if(b.id==='navAchievements'||b.id==='guideOpenAchievements'){setView('achievements');return}
  if(b.id==='navStationery'){setView('stationery');return}
  if(b.dataset.archiveOpen){openRecord(Number(b.dataset.archiveOpen));return}
  if(b.dataset.returnReport){openRecord(Number(b.dataset.returnReport));return}
- if(b.dataset.returnCase){if($('#modal').open)$('#modal').close();game.active=Number(b.dataset.returnCase);auditReview=null;cleanMessage='';save();setView('desk');return}
+ if(b.dataset.returnCase){if($('#modal').open)$('#modal').close();game.active=Number(b.dataset.returnCase);auditReview=null;cleanMessage='';save();showDeskPage('case');return}
  if(b.id==='navAccount'){setView('account');return}
  if(b.id==='navSettings'){openSettings();return}
  if(b.id==='handbook'){openHandbook();return}
@@ -285,7 +309,7 @@ document.addEventListener('click',e=>{
   if(!DX.collections.some(([id])=>id===collection))return;
   diagnosticRequest=null;$('#modal').close();enqueueIntake(true,collection);return;
  }
- if(b.dataset.case){game.active=Number(b.dataset.case);notice='';auditReview=null;cleanMessage='';save();render();buttonFocus('[data-case="'+game.active+'"]');window.JPMotion.to($('#workhead'));return}
+ if(b.dataset.case){game.active=Number(b.dataset.case);notice='';auditReview=null;cleanMessage='';save();showDeskPage('case');return}
  if(b.dataset.step!==undefined){transition(Number(b.dataset.step));return}
  if(b.dataset.move){const i=d.packet.findIndex(x=>x.id===b.dataset.move),j=i+Number(b.dataset.dir);if(j<0||j>=d.packet.length||i<0)return;[d.packet[i],d.packet[j]]=[d.packet[j],d.packet[i]];invalidate(d);save();render();const sel='[data-move="'+b.dataset.move+'"][data-dir="'+b.dataset.dir+'"]';buttonFocus($(sel)?.disabled?'[data-move="'+b.dataset.move+'"][data-dir="'+(-Number(b.dataset.dir))+'"]':sel);announce('Page moved to position '+(j+1));return}
  if(b.dataset.rotate){const p=d.packet.find(x=>x.id===b.dataset.rotate);if(!p)return;p.angle=p.angle?0:180;invalidate(d);save();render();buttonFocus('[data-rotate="'+p.id+'"]');announce(p.angle?'Page rotated upside down':'Page upright');return}
@@ -629,7 +653,10 @@ function openGuideAnchor(){
  target.tabIndex=-1;
  window.JPMotion.to(target,'start',true);
 }
+document.querySelector('.skip')?.addEventListener('click',e=>{e.preventDefault();showDeskPage('case');});
 function openDeskAnchor(){
+ if(location.hash==='#workbench'){showDeskPage('case');return;}
+ if(location.hash==='#work-tray'){showDeskPage('tray');return;}
  if(location.hash==='#psych-wiki'){setView('wiki');return;}
  if(location.hash==='#achievements'){setView('achievements');return;}
  openGuideAnchor();
